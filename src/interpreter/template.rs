@@ -77,7 +77,7 @@ pub fn parse(template: &str) -> Template {
     for token in Token::lexer(template).flatten() {
         if let Token::Literal(literal) = token {
             literal_buffer += &literal;
-            continue
+            continue;
         }
         if !literal_buffer.is_empty() {
             result.push(Token::Literal(literal_buffer));
@@ -161,9 +161,7 @@ mod tests {
     }
     #[test]
     fn can_parse_literal() {
-        let expected = vec![
-            Token::Literal("Literal".to_string()),
-        ];
+        let expected = vec![Token::Literal("Literal".to_string())];
         assert_eq!(parse("Literal"), expected);
     }
     #[allow(clippy::too_many_lines)]
