@@ -73,8 +73,20 @@ fn on_date(lex: &Lexer<Token>) -> OnDate {
 
 pub fn parse(template: &str) -> Template {
     let mut result = vec![];
+    let mut literal_buffer = String::new();
     for token in Token::lexer(template).flatten() {
+        if let Token::Literal(literal) = token {
+            literal_buffer += &literal;
+            continue
+        }
+        if !literal_buffer.is_empty() {
+            result.push(Token::Literal(literal_buffer));
+        }
+        literal_buffer = String::new();
         result.push(token);
+    }
+    if !literal_buffer.is_empty() {
+        result.push(Token::Literal(literal_buffer));
     }
     result
 }
@@ -150,13 +162,7 @@ mod tests {
     #[test]
     fn can_parse_literal() {
         let expected = vec![
-            Token::Literal("L".to_string()),
-            Token::Literal("i".to_string()),
-            Token::Literal("t".to_string()),
-            Token::Literal("e".to_string()),
-            Token::Literal("r".to_string()),
-            Token::Literal("a".to_string()),
-            Token::Literal("l".to_string()),
+            Token::Literal("Literal".to_string()),
         ];
         assert_eq!(parse("Literal"), expected);
     }
@@ -171,8 +177,7 @@ mod tests {
         let expected = vec![
             Token::Literal("## Quotes\n".to_string()),
             Token::CopyLastDay("## Quotes".to_string()),
-            Token::Literal("\n".to_string()),
-            Token::Literal("## Plans\n".to_string()),
+            Token::Literal("\n## Plans\n".to_string()),
             Token::CopyLastDay("## Plans".to_string()),
             Token::Literal("\n".to_string()),
             Token::OnDate(OnDate {
@@ -189,8 +194,7 @@ mod tests {
                 date: MonthDay { month: 11, day: 24 },
                 text: "test".to_string(),
             }),
-            Token::Literal("\n".to_string()),
-            Token::Literal("## Get a job\n".to_string()),
+            Token::Literal("\n## Get a job\n".to_string()),
             Token::ByWeekday([
                 String::new(),
                 "- [ ] Linkedin post".to_string(),
@@ -202,9 +206,7 @@ mod tests {
             ]),
             Token::Literal("\n".to_string()),
             Token::CopyTasks("## Get a job".to_string()),
-            Token::Literal("\n".to_string()),
-            Token::Literal("### Esforços da semana\n".to_string()),
-            Token::Literal("## Cronograma\n".to_string()),
+            Token::Literal("\n### Esforços da semana\n## Cronograma\n".to_string()),
             Token::OnDate(OnDate {
                 date: MonthDay { month: 11, day: 20 },
                 text: "17:00 - dentista".to_string(),
@@ -224,25 +226,7 @@ mod tests {
                 String::new(),
                 String::new(),
             ]),
-            Token::Literal("\n".to_string()),
-            Token::Literal("## Habit tracker\n".to_string()),
-            Token::Literal("-".to_string()),
-            Token::Literal(" ".to_string()),
-            Token::Literal("[".to_string()),
-            Token::Literal(" ".to_string()),
-            Token::Literal("]".to_string()),
-            Token::Literal(" ".to_string()),
-            Token::Literal("O".to_string()),
-            Token::Literal("p".to_string()),
-            Token::Literal("e".to_string()),
-            Token::Literal("n".to_string()),
-            Token::Literal(" ".to_string()),
-            Token::Literal("n".to_string()),
-            Token::Literal("o".to_string()),
-            Token::Literal("t".to_string()),
-            Token::Literal("e".to_string()),
-            Token::Literal("s".to_string()),
-            Token::Literal("\n".to_string()),
+            Token::Literal("\n## Habit tracker\n- [ ] Open notes\n".to_string()),
             Token::ByWeekday([
                 "- [ ] long run".to_string(),
                 "- [ ] short run".to_string(),
@@ -252,14 +236,11 @@ mod tests {
                 "- [ ] Arrumar quarto".to_string(),
                 "- [ ] short run".to_string(),
             ]),
-            Token::Literal("\n".to_string()),
-            Token::Literal("## Qual a MVA do dia\n".to_string()),
+            Token::Literal("\n## Qual a MVA do dia\n".to_string()),
             Token::CopyTasks("## Qual a MVA do dia".to_string()),
-            Token::Literal("\n".to_string()),
-            Token::Literal("## Tasks\n".to_string()),
+            Token::Literal("\n## Tasks\n".to_string()),
             Token::CopyTasks("## Tasks".to_string()),
-            Token::Literal("\n".to_string()),
-            Token::Literal("## Diary\n".to_string()),
+            Token::Literal("\n## Diary\n".to_string()),
         ];
         for i in 0..expected.len() {
             assert_eq!(output[i], expected[i]);
