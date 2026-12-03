@@ -146,4 +146,15 @@ mod tests {
 
         assert_eq!(config1.archive, config2.archive);
     }
+    #[test]
+    fn can_create_config() {
+        let path = temp_path("non_existent");
+        let config = get_config(&path);
+
+        assert_eq!(config.template, "/tmp/template.md");
+        assert_eq!(config.symlink, "/tmp/today.md");
+        assert_eq!(config.archive, "/tmp/archive/");
+
+        assert!(fs::exists(&path).unwrap());
+    }
 }
