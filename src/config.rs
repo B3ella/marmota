@@ -33,7 +33,16 @@ pub fn get_config(config_path: &str) -> Config {
         return Config::default();
     }
 
-    let config_file = read_file(&config_path);
+    let Ok(mut file) = File::open(&config_path) else {
+        println!("Failed to open config file at {config_path}. Using default config instead");
+        return Config::default();
+    };
+    let mut config_file = String::new();
+    let Ok(_) = file.read_to_string(&mut config_file) else {
+        println!("Failed to read config file at {config_path}. Using default config instead");
+        return Config::default();
+    };
+
     let mut config: Config = toml::from_str(&config_file).expect("could not parse config file");
 
     if !config.archive.ends_with('/') {
@@ -61,15 +70,6 @@ fn create_default_config_file(config_path: &str) {
         Err(_) => println!("failed to write to default config. Proceding either way"),
         Ok(()) => println!("Default config created. Proceding"),
     }
-}
-
-fn read_file(path: &str) -> String {
-    let file = File::open(path);
-    let mut contents = String::new();
-    let _ = file
-        .expect("Failed to read file {}")
-        .read_to_string(&mut contents);
-    contents
 }
 
 #[cfg(test)]
