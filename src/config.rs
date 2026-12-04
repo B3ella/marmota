@@ -43,18 +43,18 @@ pub fn get_config(config_path: &str) -> Config {
     config
 }
 
-fn create_default_config_file(config_path: &str){
+fn create_default_config_file(config_path: &str) {
     let mut file = match File::create(&config_path) {
         Err(_) => {
             println!("failed to create config file. Proceding either way");
-            return
-        },
+            return;
+        }
         Ok(file) => file,
     };
     let default_config = match toml::to_string(&Config::default()) {
         Err(_) => {
             println!("could not serielize default config. Proceding either way");
-            return
+            return;
         }
         Ok(default_config) => default_config,
     };
@@ -63,7 +63,6 @@ fn create_default_config_file(config_path: &str){
         Ok(_) => println!("Default config created. Proceding"),
     };
 }
-
 
 fn read_file(path: &str) -> String {
     let file = File::open(path);
