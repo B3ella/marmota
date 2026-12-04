@@ -45,7 +45,7 @@ pub fn get_config(config_path: &str) -> Config {
         config.archive += "/";
     }
 
-    return config;
+    config
 }
 
 fn read_file(path: &str) -> String {
