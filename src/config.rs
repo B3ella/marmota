@@ -28,7 +28,7 @@ pub fn get_config(config_path: &str) -> Config {
 
     if !config_path_exists {
         println!("no file found at {config_path}, using default config instead");
-        let default_config = toml::to_string(&Config::default()).unwrap();
+        let default_config = toml::to_string(&Config::default()).expect("cannot serialize default config to string");
 
         let file = File::create(&config_path);
         let _ = file
@@ -39,7 +39,7 @@ pub fn get_config(config_path: &str) -> Config {
     }
 
     let config_file = read_file(&config_path);
-    let mut config: Config = toml::from_str(&config_file).unwrap();
+    let mut config: Config = toml::from_str(&config_file).expect("could not parse config file");
 
     if !config.archive.ends_with('/') {
         config.archive += "/";
