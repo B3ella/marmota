@@ -1,8 +1,8 @@
+use serde::{Deserialize, Serialize};
 use std::env;
 use std::fs;
 use std::fs::File;
 use std::io::prelude::*;
-use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize, Serialize)]
 #[serde(default)]
@@ -45,7 +45,7 @@ pub fn get_config(config_path: &str) -> Config {
         config.archive += "/";
     }
 
-    return config
+    return config;
 }
 
 fn read_file(path: &str) -> String {
