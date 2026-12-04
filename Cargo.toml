@@ -29,7 +29,7 @@ nursery = { level = "deny", priority = -1 }
 unwrap_used = "deny"
 unreachable = "deny"
 unimplemented = "deny"
-unchecked_time_subtraction = "deny"
+unchecked_duration_subtraction = "deny"
 todo = "deny"
 panic_in_result_fn = "deny"
 panic = "deny"
