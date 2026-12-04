@@ -43,6 +43,11 @@ pub fn get_config(config_path: &str) -> Config {
     config
 }
 
+fn expand_tilde(string: &str) -> String {
+    let home = env::var("HOME").expect("Stirng contains ~ but variable HOME is not set");
+    string.replace('~', &home)
+}
+
 fn create_default_config_file(config_path: &str) {
     let Ok(mut file) = File::create(config_path) else {
         println!("failed to create config file. Proceding either way");
@@ -65,11 +70,6 @@ fn read_file(path: &str) -> String {
         .expect("Failed to read file {}")
         .read_to_string(&mut contents);
     contents
-}
-
-fn expand_tilde(string: &str) -> String {
-    let home = env::var("HOME").expect("Stirng contains ~ but variable HOME is not set");
-    string.replace('~', &home)
 }
 
 #[cfg(test)]
