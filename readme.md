@@ -188,9 +188,9 @@ Marmota reads config from:
 If the file does not exist, it falls back to these defaults:
 
 ```ini
-template_path=~/Notes/templates/dnt.md
-archive_path=~/Notes/daily-note/
-symlink_path=~/Notes/daily-note.md
+template_path="~/Notes/templates/dnt.md"
+archive_path="~/Notes/daily-note/"
+symlink_path="~/Notes/daily-note.md"
 ```
 
 template_path is the path to the template file
