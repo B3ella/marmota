@@ -27,15 +27,10 @@ pub fn get_config(config_path: &str) -> Config {
     let config_path_exists = fs::exists(&config_path).unwrap_or(false);
 
     if !config_path_exists {
-        println!("no file found at {config_path}, using default config instead");
-        let default_config = toml::to_string(&Config::default()).expect("cannot serialize default config to string");
+        println!("no file found at {config_path}, Creating default config instead");
+        create_default_config_file(&config_path);
 
-        let file = File::create(&config_path);
-        let _ = file
-            .expect("File createon failed")
-            .write_all(default_config.as_bytes());
-
-        return get_config(&config_path);
+        return Config::default();
     }
 
     let config_file = read_file(&config_path);
@@ -47,6 +42,28 @@ pub fn get_config(config_path: &str) -> Config {
 
     config
 }
+
+fn create_default_config_file(config_path: &str){
+    let mut file = match File::create(&config_path) {
+        Err(_) => {
+            println!("failed to create config file. Proceding either way");
+            return
+        },
+        Ok(file) => file,
+    };
+    let default_config = match toml::to_string(&Config::default()) {
+        Err(_) => {
+            println!("could not serielize default config. Proceding either way");
+            return
+        }
+        Ok(default_config) => default_config,
+    };
+    match file.write_all(default_config.as_bytes()) {
+        Err(_) => println!("failed to write to default config. Proceding either way"),
+        Ok(_) => println!("Default config created. Proceding"),
+    };
+}
+
 
 fn read_file(path: &str) -> String {
     let file = File::open(path);
