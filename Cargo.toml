@@ -1,6 +1,6 @@
 [package]
 name = "marmota"
-version = "2.0.2"
+version = "3.0.0"
 edition = "2021"
 license = "MIT"
 description = "Daily note templating system"
@@ -13,6 +13,8 @@ chrono = "0.4"
 clap = { version = "4.6.7", features = ["derive"] }
 logos = "0.16.1"
 regex = "1.13.1"
+serde = { version = "1.0.229", features = ["derive"]}
+toml = "1.2.3"
 
 [[bin]]
 name = "marmota"
@@ -27,7 +29,7 @@ nursery = { level = "deny", priority = -1 }
 unwrap_used = "deny"
 unreachable = "deny"
 unimplemented = "deny"
-unchecked_time_subtraction = "deny"
+unchecked_duration_subtraction = "deny"
 todo = "deny"
 panic_in_result_fn = "deny"
 panic = "deny"

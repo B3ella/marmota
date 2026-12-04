@@ -1,9 +1,11 @@
-use std::collections::HashMap;
+use serde::{Deserialize, Serialize};
 use std::env;
 use std::fs;
 use std::fs::File;
 use std::io::prelude::*;
 
+#[derive(Deserialize, Serialize)]
+#[serde(default)]
 pub struct Config {
     pub template: String,
     pub symlink: String,
@@ -24,56 +26,53 @@ pub fn get_config(config_path: &str) -> Config {
     let config_path = expand_tilde(config_path);
     let config_path_exists = fs::exists(&config_path).unwrap_or(false);
 
-    let default_config = Config::default();
     if !config_path_exists {
-        println!("no file found at {config_path}, using default config instead");
-        return default_config;
+        println!("no file found at {config_path}, Creating default config instead");
+        create_default_config_file(&config_path);
+
+        return Config::default();
     }
 
-    let config_map = read_config(&config_path);
+    let Ok(mut file) = File::open(&config_path) else {
+        println!("Failed to open config file at {config_path}. Using default config instead");
+        return Config::default();
+    };
+    let mut config_file = String::new();
+    let Ok(_) = file.read_to_string(&mut config_file) else {
+        println!("Failed to read config file at {config_path}. Using default config instead");
+        return Config::default();
+    };
 
-    let template = expand_tilde(
-        config_map
-            .get("template")
-            .unwrap_or(&default_config.template),
-    );
-    let symlink = expand_tilde(config_map.get("symlink").unwrap_or(&default_config.symlink));
-    let mut archive = expand_tilde(config_map.get("archive").unwrap_or(&default_config.archive));
-    if !archive.ends_with('/') {
-        archive += "/";
+    let Ok(mut config) = toml::from_str::<Config>(&config_file) else {
+        println!("could not parse config file. Using default config instead");
+        return Config::default();
+    };
+
+    if !config.archive.ends_with('/') {
+        config.archive += "/";
     }
 
-    Config {
-        template,
-        symlink,
-        archive,
-    }
-}
-
-fn read_config(config_path: &str) -> HashMap<String, String> {
-    let mut config = HashMap::new();
-    let config_file = read_file(config_path);
-
-    for line in config_file.lines() {
-        let (key, value) = line.split_once('=').unwrap_or(("", ""));
-
-        config.insert(key.trim().to_string(), expand_tilde(value.trim()));
-    }
     config
-}
-
-fn read_file(path: &str) -> String {
-    let file = File::open(path);
-    let mut contents = String::new();
-    let _ = file
-        .expect("Failed to read file {}")
-        .read_to_string(&mut contents);
-    contents
 }
 
 fn expand_tilde(string: &str) -> String {
     let home = env::var("HOME").expect("Stirng contains ~ but variable HOME is not set");
     string.replace('~', &home)
+}
+
+fn create_default_config_file(config_path: &str) {
+    let Ok(mut file) = File::create(config_path) else {
+        println!("failed to create config file. Proceding either way");
+        return;
+    };
+    let Ok(default_config) = toml::to_string(&Config::default()) else {
+        println!("could not serielize default config. Proceding either way");
+        return;
+    };
+    match file.write_all(default_config.as_bytes()) {
+        Err(_) => println!("failed to write to default config. Proceding either way"),
+        Ok(()) => println!("Default config created. Proceding"),
+    }
 }
 
 #[cfg(test)]
@@ -110,7 +109,7 @@ mod tests {
         let path = temp_path("complete");
         fs::write(
             &path,
-            " template = /tmp/template.md \nsymlink=/tmp/today.md\n archive = /tmp/archive/ \n",
+            " template = '/tmp/template.md' \nsymlink='/tmp/today.md'\n archive = '/tmp/archive/' \n",
         )
         .unwrap();
 
@@ -124,7 +123,7 @@ mod tests {
     #[test]
     fn omitted_values_fall_back_to_defaults() {
         let path = temp_path("partial");
-        fs::write(&path, "template=/tmp/custom-template.md\n").unwrap();
+        fs::write(&path, "template='/tmp/custom-template.md'\n").unwrap();
 
         let config = get_config(&path);
         let home = env::var("HOME").unwrap();
@@ -137,13 +136,25 @@ mod tests {
     #[test]
     fn works_with_or_without_trailling_separators() {
         let path1 = temp_path("partial");
-        fs::write(&path1, "archive=~/Notes/daily-note/").unwrap();
+        fs::write(&path1, "archive='~/Notes/daily-note/'").unwrap();
         let config1 = get_config(&path1);
 
         let path2 = temp_path("partial");
-        fs::write(&path2, "archive=~/Notes/daily-note").unwrap();
+        fs::write(&path2, "archive='~/Notes/daily-note'").unwrap();
         let config2 = get_config(&path2);
 
         assert_eq!(config1.archive, config2.archive);
+    }
+    #[test]
+    fn can_create_config() {
+        let path = temp_path("non_existent");
+        let config = get_config(&path);
+        let home = env::var("HOME").unwrap();
+
+        assert_eq!(config.template, format!("{home}/Notes/templates/dnt.md"));
+        assert_eq!(config.symlink, format!("{home}/Notes/daily-note.md"));
+        assert_eq!(config.archive, format!("{home}/Notes/daily-note/"));
+
+        assert!(fs::exists(&path).unwrap());
     }
 }
