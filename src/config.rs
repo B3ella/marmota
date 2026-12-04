@@ -43,7 +43,10 @@ pub fn get_config(config_path: &str) -> Config {
         return Config::default();
     };
 
-    let mut config: Config = toml::from_str(&config_file).expect("could not parse config file");
+    let Ok(mut config) = toml::from_str::<Config>(&config_file) else {
+        println!("could not parse config file. Using default config instead");
+        return Config::default();
+    };
 
     if !config.archive.ends_with('/') {
         config.archive += "/";
