@@ -1,9 +1,11 @@
-use std::collections::HashMap;
 use std::env;
 use std::fs;
 use std::fs::File;
 use std::io::prelude::*;
+use serde::{Deserialize, Serialize};
 
+#[derive(Deserialize, Serialize)]
+#[serde(default)]
 pub struct Config {
     pub template: String,
     pub symlink: String,
@@ -24,42 +26,26 @@ pub fn get_config(config_path: &str) -> Config {
     let config_path = expand_tilde(config_path);
     let config_path_exists = fs::exists(&config_path).unwrap_or(false);
 
-    let default_config = Config::default();
     if !config_path_exists {
         println!("no file found at {config_path}, using default config instead");
-        return default_config;
+        let default_config = toml::to_string(&Config::default()).unwrap();
+
+        let file = File::create(&config_path);
+        let _ = file
+            .expect("File createon failed")
+            .write_all(default_config.as_bytes());
+
+        return get_config(&config_path);
     }
 
-    let config_map = read_config(&config_path);
+    let config_file = read_file(&config_path);
+    let mut config: Config = toml::from_str(&config_file).unwrap();
 
-    let template = expand_tilde(
-        config_map
-            .get("template")
-            .unwrap_or(&default_config.template),
-    );
-    let symlink = expand_tilde(config_map.get("symlink").unwrap_or(&default_config.symlink));
-    let mut archive = expand_tilde(config_map.get("archive").unwrap_or(&default_config.archive));
-    if !archive.ends_with('/') {
-        archive += "/";
+    if !config.archive.ends_with('/') {
+        config.archive += "/";
     }
 
-    Config {
-        template,
-        symlink,
-        archive,
-    }
-}
-
-fn read_config(config_path: &str) -> HashMap<String, String> {
-    let mut config = HashMap::new();
-    let config_file = read_file(config_path);
-
-    for line in config_file.lines() {
-        let (key, value) = line.split_once('=').unwrap_or(("", ""));
-
-        config.insert(key.trim().to_string(), expand_tilde(value.trim()));
-    }
-    config
+    return config
 }
 
 fn read_file(path: &str) -> String {
@@ -110,7 +96,7 @@ mod tests {
         let path = temp_path("complete");
         fs::write(
             &path,
-            " template = /tmp/template.md \nsymlink=/tmp/today.md\n archive = /tmp/archive/ \n",
+            " template = '/tmp/template.md' \nsymlink='/tmp/today.md'\n archive = '/tmp/archive/' \n",
         )
         .unwrap();
 
@@ -124,7 +110,7 @@ mod tests {
     #[test]
     fn omitted_values_fall_back_to_defaults() {
         let path = temp_path("partial");
-        fs::write(&path, "template=/tmp/custom-template.md\n").unwrap();
+        fs::write(&path, "template='/tmp/custom-template.md'\n").unwrap();
 
         let config = get_config(&path);
         let home = env::var("HOME").unwrap();
@@ -137,11 +123,11 @@ mod tests {
     #[test]
     fn works_with_or_without_trailling_separators() {
         let path1 = temp_path("partial");
-        fs::write(&path1, "archive=~/Notes/daily-note/").unwrap();
+        fs::write(&path1, "archive='~/Notes/daily-note/'").unwrap();
         let config1 = get_config(&path1);
 
         let path2 = temp_path("partial");
-        fs::write(&path2, "archive=~/Notes/daily-note").unwrap();
+        fs::write(&path2, "archive='~/Notes/daily-note'").unwrap();
         let config2 = get_config(&path2);
 
         assert_eq!(config1.archive, config2.archive);
@@ -150,10 +136,11 @@ mod tests {
     fn can_create_config() {
         let path = temp_path("non_existent");
         let config = get_config(&path);
+        let home = env::var("HOME").unwrap();
 
-        assert_eq!(config.template, "/tmp/template.md");
-        assert_eq!(config.symlink, "/tmp/today.md");
-        assert_eq!(config.archive, "/tmp/archive/");
+        assert_eq!(config.template, format!("{home}/Notes/templates/dnt.md"));
+        assert_eq!(config.symlink, format!("{home}/Notes/daily-note.md"));
+        assert_eq!(config.archive, format!("{home}/Notes/daily-note/"));
 
         assert!(fs::exists(&path).unwrap());
     }
