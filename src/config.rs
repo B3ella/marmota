@@ -44,7 +44,7 @@ pub fn get_config(config_path: &str) -> Config {
 }
 
 fn create_default_config_file(config_path: &str) {
-    let mut file = match File::create(&config_path) {
+    let mut file = match File::create(config_path) {
         Err(_) => {
             println!("failed to create config file. Proceding either way");
             return;
@@ -60,8 +60,8 @@ fn create_default_config_file(config_path: &str) {
     };
     match file.write_all(default_config.as_bytes()) {
         Err(_) => println!("failed to write to default config. Proceding either way"),
-        Ok(_) => println!("Default config created. Proceding"),
-    };
+        Ok(()) => println!("Default config created. Proceding"),
+    }
 }
 
 fn read_file(path: &str) -> String {
