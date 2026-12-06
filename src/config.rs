@@ -53,10 +53,7 @@ pub fn get_config(config_path: &str) -> Config {
     }
     config.archive = expand_tilde(&config.archive);
     config.template = expand_tilde(&config.template);
-    config.symlink = match config.symlink {
-        Some(path) => Some(expand_tilde(&path)),
-        None => None,
-    };
+    config.symlink = config.symlink.map(|path| expand_tilde(&path));
 
     config
 }
@@ -184,7 +181,7 @@ mod tests {
         let home = env::var("HOME").unwrap();
 
         assert_eq!(config.template, format!("{home}/template.md"));
-        assert_eq!(config.symlink, Some(format!("{home}/today.md").to_string()));
+        assert_eq!(config.symlink, Some(format!("{home}/today.md")));
         assert_eq!(config.archive, format!("{home}/archive/"));
 
         fs::remove_file(path).unwrap();
