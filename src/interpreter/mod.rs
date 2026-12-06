@@ -160,4 +160,14 @@ mod tests {
         let output = process_tokens(&template, "", date(2024, 11, 24));
         assert_eq!(output, result.trim());
     }
+    #[test]
+    fn wont_duplicate_section() {
+        let template = "## Section\n !copy_last_day\n### subsection";
+        let yesterday = "## Section\nthing to copy\n### subsection";
+        let expected = "## Section\nthing to copy\n### subsection";
+        assert_eq!(
+            process_tokens(template, yesterday, date(2024, 11, 24)),
+            expected
+        );
+    }
 }
