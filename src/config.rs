@@ -8,7 +8,7 @@ use std::io::prelude::*;
 #[serde(default)]
 pub struct Config {
     pub template: String,
-    pub symlink: String,
+    pub symlink: Option<String>,
     pub archive: String,
 }
 
@@ -16,7 +16,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             template: expand_tilde("~/Notes/templates/dnt.md"),
-            symlink: expand_tilde("~/Notes/daily-note.md"),
+            symlink: None,
             archive: expand_tilde("~/Notes/daily-note/"),
         }
     }
@@ -51,6 +51,9 @@ pub fn get_config(config_path: &str) -> Config {
     if !config.archive.ends_with('/') {
         config.archive += "/";
     }
+    config.archive = expand_tilde(&config.archive);
+    config.template = expand_tilde(&config.template);
+    config.symlink = config.symlink.map(|path| expand_tilde(&path));
 
     config
 }
@@ -100,7 +103,7 @@ mod tests {
         let home = env::var("HOME").unwrap();
 
         assert_eq!(config.template, format!("{home}/Notes/templates/dnt.md"));
-        assert_eq!(config.symlink, format!("{home}/Notes/daily-note.md"));
+        assert_eq!(config.symlink, None);
         assert_eq!(config.archive, format!("{home}/Notes/daily-note/"));
     }
 
@@ -115,7 +118,7 @@ mod tests {
 
         let config = get_config(&path);
         assert_eq!(config.template, "/tmp/template.md");
-        assert_eq!(config.symlink, "/tmp/today.md");
+        assert_eq!(config.symlink, Some("/tmp/today.md".to_string()));
         assert_eq!(config.archive, "/tmp/archive/");
         fs::remove_file(path).unwrap();
     }
@@ -128,9 +131,17 @@ mod tests {
         let config = get_config(&path);
         let home = env::var("HOME").unwrap();
         assert_eq!(config.template, "/tmp/custom-template.md");
-        assert_eq!(config.symlink, format!("{home}/Notes/daily-note.md"));
+        assert_eq!(config.symlink, None);
         assert_eq!(config.archive, format!("{home}/Notes/daily-note/"));
         fs::remove_file(path).unwrap();
+    }
+    #[test]
+    fn can_parse_symlink() {
+        let path = temp_path("partial");
+        fs::write(&path, "symlink='/tmp/today.md'").unwrap();
+        let config = get_config(&path);
+
+        assert_eq!(config.symlink, Some("/tmp/today.md".to_string()));
     }
 
     #[test]
@@ -152,9 +163,27 @@ mod tests {
         let home = env::var("HOME").unwrap();
 
         assert_eq!(config.template, format!("{home}/Notes/templates/dnt.md"));
-        assert_eq!(config.symlink, format!("{home}/Notes/daily-note.md"));
+        assert_eq!(config.symlink, None);
         assert_eq!(config.archive, format!("{home}/Notes/daily-note/"));
 
         assert!(fs::exists(&path).unwrap());
+    }
+    #[test]
+    fn can_expand_tildes() {
+        let path = temp_path("complete");
+        fs::write(
+            &path,
+            " template = '~/template.md' \nsymlink='~/today.md'\n archive = '~/archive/' \n",
+        )
+        .unwrap();
+
+        let config = get_config(&path);
+        let home = env::var("HOME").unwrap();
+
+        assert_eq!(config.template, format!("{home}/template.md"));
+        assert_eq!(config.symlink, Some(format!("{home}/today.md")));
+        assert_eq!(config.archive, format!("{home}/archive/"));
+
+        fs::remove_file(path).unwrap();
     }
 }
