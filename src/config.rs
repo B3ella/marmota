@@ -51,6 +51,12 @@ pub fn get_config(config_path: &str) -> Config {
     if !config.archive.ends_with('/') {
         config.archive += "/";
     }
+    config.archive = expand_tilde(&config.archive);
+    config.template = expand_tilde(&config.template);
+    config.symlink = match config.symlink {
+        Some(path) => Some(expand_tilde(&path)),
+        None => None,
+    };
 
     config
 }
@@ -164,5 +170,23 @@ mod tests {
         assert_eq!(config.archive, format!("{home}/Notes/daily-note/"));
 
         assert!(fs::exists(&path).unwrap());
+    }
+    #[test]
+    fn can_expand_tildes() {
+        let path = temp_path("complete");
+        fs::write(
+            &path,
+            " template = '~/template.md' \nsymlink='~/today.md'\n archive = '~/archive/' \n",
+        )
+        .unwrap();
+
+        let config = get_config(&path);
+        let home = env::var("HOME").unwrap();
+
+        assert_eq!(config.template, format!("{home}/template.md"));
+        assert_eq!(config.symlink, Some(format!("{home}/today.md").to_string()));
+        assert_eq!(config.archive, format!("{home}/archive/"));
+
+        fs::remove_file(path).unwrap();
     }
 }
