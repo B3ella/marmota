@@ -164,7 +164,6 @@ mod tests {
         let expected = vec![Token::Literal("Literal".to_string())];
         assert_eq!(parse("Literal"), expected);
     }
-    #[allow(clippy::too_many_lines)]
     #[test]
     fn on_full_template() {
         let mut template = String::new();
