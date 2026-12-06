@@ -242,5 +242,6 @@ mod tests {
         for i in 0..expected.len() {
             assert_eq!(output[i], expected[i]);
         }
+        assert_eq!(output.len(), expected.len());
     }
 }
