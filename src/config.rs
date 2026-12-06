@@ -8,7 +8,7 @@ use std::io::prelude::*;
 #[serde(default)]
 pub struct Config {
     pub template: String,
-    pub symlink: String,
+    pub symlink: Option<String>,
     pub archive: String,
 }
 
@@ -16,7 +16,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             template: expand_tilde("~/Notes/templates/dnt.md"),
-            symlink: expand_tilde("~/Notes/daily-note.md"),
+            symlink: None,
             archive: expand_tilde("~/Notes/daily-note/"),
         }
     }
@@ -100,7 +100,7 @@ mod tests {
         let home = env::var("HOME").unwrap();
 
         assert_eq!(config.template, format!("{home}/Notes/templates/dnt.md"));
-        assert_eq!(config.symlink, format!("{home}/Notes/daily-note.md"));
+        assert_eq!(config.symlink, None);
         assert_eq!(config.archive, format!("{home}/Notes/daily-note/"));
     }
 
@@ -115,7 +115,7 @@ mod tests {
 
         let config = get_config(&path);
         assert_eq!(config.template, "/tmp/template.md");
-        assert_eq!(config.symlink, "/tmp/today.md");
+        assert_eq!(config.symlink, Some("/tmp/today.md".to_string()));
         assert_eq!(config.archive, "/tmp/archive/");
         fs::remove_file(path).unwrap();
     }
@@ -128,9 +128,17 @@ mod tests {
         let config = get_config(&path);
         let home = env::var("HOME").unwrap();
         assert_eq!(config.template, "/tmp/custom-template.md");
-        assert_eq!(config.symlink, format!("{home}/Notes/daily-note.md"));
+        assert_eq!(config.symlink, None);
         assert_eq!(config.archive, format!("{home}/Notes/daily-note/"));
         fs::remove_file(path).unwrap();
+    }
+    #[test]
+    fn can_parse_symlink() {
+        let path = temp_path("partial");
+        fs::write(&path, "symlink='/tmp/today.md'").unwrap();
+        let config = get_config(&path);
+
+        assert_eq!(config.symlink, Some("/tmp/today.md".to_string()));
     }
 
     #[test]
@@ -152,7 +160,7 @@ mod tests {
         let home = env::var("HOME").unwrap();
 
         assert_eq!(config.template, format!("{home}/Notes/templates/dnt.md"));
-        assert_eq!(config.symlink, format!("{home}/Notes/daily-note.md"));
+        assert_eq!(config.symlink, None);
         assert_eq!(config.archive, format!("{home}/Notes/daily-note/"));
 
         assert!(fs::exists(&path).unwrap());

@@ -14,10 +14,14 @@ pub fn symlink_daily_note(date: DateTime<Local>, config: &config::Config) {
         "creating symlink for daily-note: {}",
         date_to_file_name(date, config)
     );
-    create_parent_dir(&config.symlink);
+    let Some(ref symlink_path) = config.symlink else {
+        println!("No symlink path provided. Continuing without symlinking");
+        return;
+    };
+    create_parent_dir(symlink_path);
     let daily_note = date_to_file_name(date, config);
-    let _ = remove_file(&config.symlink);
-    let _ = unix_fs::symlink(daily_note, &config.symlink);
+    let _ = remove_file(symlink_path);
+    let _ = unix_fs::symlink(daily_note, symlink_path);
 }
 
 fn create_parent_dir(path: &str) {
@@ -140,7 +144,7 @@ mod tests {
     fn config_for(dir: &std::path::Path) -> config::Config {
         config::Config {
             template: dir.join("template.md").to_string_lossy().into_owned(),
-            symlink: dir.join("today.md").to_string_lossy().into_owned(),
+            symlink: Some(dir.join("today.md").to_string_lossy().into_owned()),
             archive: format!("{}/", dir.to_string_lossy()),
         }
     }
@@ -246,7 +250,7 @@ mod tests {
         symlink_daily_note(date(2024, 2, 2), &cfg);
 
         assert_eq!(
-            fs::read_link(&cfg.symlink).unwrap(),
+            fs::read_link(cfg.symlink.unwrap()).unwrap(),
             std::path::PathBuf::from(note)
         );
 
@@ -258,10 +262,11 @@ mod tests {
         let dir = temp_dir();
         let cfg = config::Config {
             template: dir.join("template.md").to_string_lossy().into_owned(),
-            symlink: dir
-                .join("aaaaa/aaaa/today.md")
-                .to_string_lossy()
-                .into_owned(),
+            symlink: Some(
+                dir.join("aaaaa/aaaa/today.md")
+                    .to_string_lossy()
+                    .into_owned(),
+            ),
             archive: format!("{}/needed_path/", dir.to_string_lossy()),
         };
 
