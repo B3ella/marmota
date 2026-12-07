@@ -161,7 +161,7 @@ mod tests {
     }
     #[test]
     fn wont_duplicate_section() {
-        let template = "## Section\n !copy_last_day\n### subsection";
+        let template = "## Section\n!copy_last_day\n### subsection";
         let yesterday = "## Section\nthing to copy\n### subsection";
         let expected = "## Section\nthing to copy\n### subsection";
         assert_eq!(

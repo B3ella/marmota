@@ -85,7 +85,44 @@ fn on_date(lex: &Lexer<Token>) -> OnDate {
 
 pub fn parse(template: &str) -> Template {
     let tokens = Token::lexer(template);
-    consolidate_literal(tokens)
+    let consolidated = consolidate_literal(tokens);
+    set_copy_section_end(consolidated, template)
+}
+
+fn set_copy_section_end(template: Template, template_str: &str) -> Template {
+    let mut result = vec![];
+    for token in template {
+        match token {
+            Token::CopyLastDay(copy) => {
+                result.push(Token::CopyLastDay(update_end(copy, template_str)));
+            }
+            Token::CopyTasks(copy) => result.push(Token::CopyTasks(update_end(copy, template_str))),
+            _ => result.push(token),
+        }
+    }
+    result
+}
+
+fn update_end(copy: CopySection, template: &str) -> CopySection {
+    let search_start = match template.find(&copy.start) {
+        Some(v) => v + copy.start.len(),
+        None => return copy,
+    };
+
+    let start_of_end_token = match template[search_start..].find("\n#") {
+        None => return copy,
+        Some(value) => value + search_start,
+    };
+
+    let end_of_end_token = template[start_of_end_token + 1..]
+        .find('\n')
+        .map_or(template.len(), |v| v + start_of_end_token + 1);
+
+    let end = &template[start_of_end_token..end_of_end_token];
+    CopySection {
+        start: copy.start,
+        end: end.to_string(),
+    }
 }
 
 fn consolidate_literal(tokens: Lexer<'_, Token>) -> Template {
@@ -198,12 +235,12 @@ mod tests {
             Token::Literal("## Quotes\n".to_string()),
             Token::CopyLastDay(CopySection {
                 start: "## Quotes".to_string(),
-                end: "\n## ".to_string(),
+                end: "\n## Plans".to_string(),
             }),
             Token::Literal("\n## Plans\n".to_string()),
             Token::CopyLastDay(CopySection {
                 start: "## Plans".to_string(),
-                end: "\n## ".to_string(),
+                end: "\n## Get a job".to_string(),
             }),
             Token::Literal("\n".to_string()),
             Token::OnDate(OnDate {
@@ -233,7 +270,7 @@ mod tests {
             Token::Literal("\n".to_string()),
             Token::CopyTasks(CopySection {
                 start: "## Get a job".to_string(),
-                end: "\n## ".to_string(),
+                end: "\n### Esforços da semana".to_string(),
             }),
             Token::Literal("\n### Esforços da semana\n## Cronograma\n".to_string()),
             Token::OnDate(OnDate {
@@ -268,12 +305,12 @@ mod tests {
             Token::Literal("\n## Qual a MVA do dia\n".to_string()),
             Token::CopyTasks(CopySection {
                 start: "## Qual a MVA do dia".to_string(),
-                end: "\n## ".to_string(),
+                end: "\n## Tasks".to_string(),
             }),
             Token::Literal("\n## Tasks\n".to_string()),
             Token::CopyTasks(CopySection {
                 start: "## Tasks".to_string(),
-                end: "\n## ".to_string(),
+                end: "\n## Diary".to_string(),
             }),
             Token::Literal("\n## Diary\n".to_string()),
         ];
