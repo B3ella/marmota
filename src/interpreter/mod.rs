@@ -1,4 +1,5 @@
 mod template;
+use crate::interpreter::template::CopySection;
 use chrono::{DateTime, Datelike, Local};
 
 pub fn process_tokens(template: &str, yesterday: &str, date: DateTime<Local>) -> String {
@@ -24,7 +25,7 @@ fn process_token(
     }
 }
 
-fn copy_tasks(yesterday: &str, current_section: &str) -> String {
+fn copy_tasks(yesterday: &str, current_section: &CopySection) -> String {
     get_section_text(current_section, yesterday)
         .lines()
         .filter(|line| !line.starts_with("- [x]"))
@@ -32,16 +33,14 @@ fn copy_tasks(yesterday: &str, current_section: &str) -> String {
         .join("\n")
 }
 
-fn get_section_text(section: &str, yesterday: &str) -> String {
-    let section_start = match yesterday.find(section) {
-        Some(v) => v + section.len(),
+fn get_section_text(copy: &CopySection, yesterday: &str) -> String {
+    let section_start = match yesterday.find(&copy.start) {
+        Some(v) => v + copy.start.len(),
         None => return String::new(),
     };
 
-    let header_end = section.find(' ').unwrap_or(0);
-    let header = "\n".to_string() + &section[..=header_end];
     let section_end = yesterday[section_start..]
-        .find(&header)
+        .find(&copy.end)
         .map_or(yesterday.len(), |v| v + section_start);
 
     let section_text = &yesterday[section_start..section_end];
@@ -159,5 +158,15 @@ mod tests {
             .read_to_string(&mut result);
         let output = process_tokens(&template, "", date(2024, 11, 24));
         assert_eq!(output, result.trim());
+    }
+    #[test]
+    fn wont_duplicate_section() {
+        let template = "## Section\n!copy_last_day\n### subsection";
+        let yesterday = "## Section\nthing to copy\n### subsection";
+        let expected = "## Section\nthing to copy\n### subsection";
+        assert_eq!(
+            process_tokens(template, yesterday, date(2024, 11, 24)),
+            expected
+        );
     }
 }

@@ -3,7 +3,6 @@ pub type TemplateLine = Token;
 
 type Template = Vec<TemplateLine>;
 
-type Section = String;
 #[derive(Debug, PartialEq, Eq)]
 pub struct MonthDay {
     pub month: u32,
@@ -16,13 +15,19 @@ pub struct OnDate {
     pub text: String,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct CopySection {
+    pub start: String,
+    pub end: String,
+}
+
 #[derive(Logos, Debug, PartialEq, Eq)]
 #[logos(extras = String)]
 pub enum Token {
-    #[regex(r"!copy_last_day", |lex| lex.extras.clone())]
-    CopyLastDay(Section),
-    #[regex(r"!copy_tasks", |lex| lex.extras.clone())]
-    CopyTasks(Section),
+    #[regex(r"!copy_last_day", copy_callback)]
+    CopyLastDay(CopySection),
+    #[regex(r"!copy_tasks", copy_callback)]
+    CopyTasks(CopySection),
     #[regex(
         r"!by_weekday(\ |\t|\n|\r)*\(([^;]*;){6}([^;]*;?)(\ |\t|\n|\r)*\)",
         by_weekday
@@ -33,6 +38,13 @@ pub enum Token {
     #[regex(r"#+\ .+?\n", header_callback)]
     #[regex(r".|\n", |lex| lex.slice().to_string())]
     Literal(String),
+}
+
+fn copy_callback(lex: &Lexer<Token>) -> CopySection {
+    let start = lex.extras.clone();
+    let header_end = start.find(' ').unwrap_or(0);
+    let end = "\n".to_string() + &start[..=header_end];
+    CopySection { start, end }
 }
 
 fn header_callback(lex: &mut Lexer<Token>) -> String {
@@ -72,9 +84,51 @@ fn on_date(lex: &Lexer<Token>) -> OnDate {
 }
 
 pub fn parse(template: &str) -> Template {
+    let tokens = Token::lexer(template);
+    let consolidated = consolidate_literal(tokens);
+    set_copy_section_end(consolidated, template)
+}
+
+fn set_copy_section_end(template: Template, template_str: &str) -> Template {
+    let mut result = vec![];
+    for token in template {
+        match token {
+            Token::CopyLastDay(copy) => {
+                result.push(Token::CopyLastDay(update_end(copy, template_str)));
+            }
+            Token::CopyTasks(copy) => result.push(Token::CopyTasks(update_end(copy, template_str))),
+            _ => result.push(token),
+        }
+    }
+    result
+}
+
+fn update_end(copy: CopySection, template: &str) -> CopySection {
+    let search_start = match template.find(&copy.start) {
+        Some(v) => v + copy.start.len(),
+        None => return copy,
+    };
+
+    let start_of_end_token = match template[search_start..].find("\n#") {
+        None => return copy,
+        Some(value) => value + search_start,
+    };
+
+    let end_of_end_token = template[start_of_end_token + 1..]
+        .find('\n')
+        .map_or(template.len(), |v| v + start_of_end_token + 1);
+
+    let end = &template[start_of_end_token..end_of_end_token];
+    CopySection {
+        start: copy.start,
+        end: end.to_string(),
+    }
+}
+
+fn consolidate_literal(tokens: Lexer<'_, Token>) -> Template {
     let mut result = vec![];
     let mut literal_buffer = String::new();
-    for token in Token::lexer(template).flatten() {
+    for token in tokens.flatten() {
         if let Token::Literal(literal) = token {
             literal_buffer += &literal;
             continue;
@@ -132,7 +186,10 @@ mod tests {
     fn can_parse_copy_last_day() {
         let expected = vec![
             Token::Literal("# sec\n".to_string()),
-            Token::CopyLastDay("# sec".to_string()),
+            Token::CopyLastDay(CopySection {
+                start: "# sec".to_string(),
+                end: "\n# ".to_string(),
+            }),
         ];
         assert_eq!(parse("# sec\n!copy_last_day"), expected);
     }
@@ -141,7 +198,10 @@ mod tests {
     fn can_parse_copy_tasks() {
         let expected = vec![
             Token::Literal("# sec\n".to_string()),
-            Token::CopyTasks("# sec".to_string()),
+            Token::CopyTasks(CopySection {
+                start: "# sec".to_string(),
+                end: "\n# ".to_string(),
+            }),
         ];
         assert_eq!(parse("# sec\n!copy_tasks"), expected);
     }
@@ -164,7 +224,6 @@ mod tests {
         let expected = vec![Token::Literal("Literal".to_string())];
         assert_eq!(parse("Literal"), expected);
     }
-    #[allow(clippy::too_many_lines)]
     #[test]
     fn on_full_template() {
         let mut template = String::new();
@@ -174,9 +233,15 @@ mod tests {
         let output = parse(&template);
         let expected = vec![
             Token::Literal("## Quotes\n".to_string()),
-            Token::CopyLastDay("## Quotes".to_string()),
+            Token::CopyLastDay(CopySection {
+                start: "## Quotes".to_string(),
+                end: "\n## Plans".to_string(),
+            }),
             Token::Literal("\n## Plans\n".to_string()),
-            Token::CopyLastDay("## Plans".to_string()),
+            Token::CopyLastDay(CopySection {
+                start: "## Plans".to_string(),
+                end: "\n## Get a job".to_string(),
+            }),
             Token::Literal("\n".to_string()),
             Token::OnDate(OnDate {
                 date: MonthDay { month: 9, day: 28 },
@@ -203,7 +268,10 @@ mod tests {
                 String::new(),
             ]),
             Token::Literal("\n".to_string()),
-            Token::CopyTasks("## Get a job".to_string()),
+            Token::CopyTasks(CopySection {
+                start: "## Get a job".to_string(),
+                end: "\n### Esforços da semana".to_string(),
+            }),
             Token::Literal("\n### Esforços da semana\n## Cronograma\n".to_string()),
             Token::OnDate(OnDate {
                 date: MonthDay { month: 11, day: 20 },
@@ -235,13 +303,20 @@ mod tests {
                 "- [ ] short run".to_string(),
             ]),
             Token::Literal("\n## Qual a MVA do dia\n".to_string()),
-            Token::CopyTasks("## Qual a MVA do dia".to_string()),
+            Token::CopyTasks(CopySection {
+                start: "## Qual a MVA do dia".to_string(),
+                end: "\n## Tasks".to_string(),
+            }),
             Token::Literal("\n## Tasks\n".to_string()),
-            Token::CopyTasks("## Tasks".to_string()),
+            Token::CopyTasks(CopySection {
+                start: "## Tasks".to_string(),
+                end: "\n## Diary".to_string(),
+            }),
             Token::Literal("\n## Diary\n".to_string()),
         ];
         for i in 0..expected.len() {
             assert_eq!(output[i], expected[i]);
         }
+        assert_eq!(output.len(), expected.len());
     }
 }
