@@ -84,9 +84,14 @@ fn on_date(lex: &Lexer<Token>) -> OnDate {
 }
 
 pub fn parse(template: &str) -> Template {
+    let tokens = Token::lexer(template);
+    consolidate_literal(tokens)
+}
+
+fn consolidate_literal(tokens: Lexer<'_, Token>) -> Template {
     let mut result = vec![];
     let mut literal_buffer = String::new();
-    for token in Token::lexer(template).flatten() {
+    for token in tokens.flatten() {
         if let Token::Literal(literal) = token {
             literal_buffer += &literal;
             continue;
