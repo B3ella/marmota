@@ -109,19 +109,19 @@ fn update_end(copy: CopySection, template: &str) -> CopySection {
         None => return copy,
     };
 
-    let start_of_end_token = match template[search_start..].find("\n#") {
+    let next_section_start = match template[search_start..].find("\n#") {
         None => return copy,
         Some(value) => value + search_start,
     };
 
-    let end_of_end_token = template[start_of_end_token + 1..]
+    let next_section_end = template[next_section_start + 1..]
         .find('\n')
-        .map_or(template.len(), |v| v + start_of_end_token + 1);
+        .map_or(template.len(), |v| v + next_section_start + 1);
 
-    let end = &template[start_of_end_token..end_of_end_token];
+    let next_section = template[next_section_start..next_section_end].to_string();
     CopySection {
         start: copy.start,
-        end: end.to_string(),
+        end: next_section,
     }
 }
 
