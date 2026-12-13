@@ -44,7 +44,12 @@ fn get_section_text(copy: &CopySection, yesterday: &str) -> String {
         .map_or(yesterday.len(), |v| v + section_start);
 
     let section_text = &yesterday[section_start..section_end];
-    section_text.trim().to_string()
+    section_text
+        .trim()
+        .lines()
+        .filter(|line| !copy.dont_copy.contains(&(*line).to_string()))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 fn by_weekday(content_by_day: &[String; 7], date: DateTime<Local>) -> String {
