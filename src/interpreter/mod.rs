@@ -44,7 +44,12 @@ fn get_section_text(copy: &CopySection, yesterday: &str) -> String {
         .map_or(yesterday.len(), |v| v + section_start);
 
     let section_text = &yesterday[section_start..section_end];
-    section_text.trim().to_string()
+    section_text
+        .trim()
+        .lines()
+        .filter(|line| !copy.dont_copy.contains(&(*line).to_string()))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 fn by_weekday(content_by_day: &[String; 7], date: DateTime<Local>) -> String {
@@ -164,6 +169,36 @@ mod tests {
         let template = "## Section\n!copy_last_day\n### subsection";
         let yesterday = "## Section\nthing to copy\n### subsection";
         let expected = "## Section\nthing to copy\n### subsection";
+        assert_eq!(
+            process_tokens(template, yesterday, date(2024, 11, 24)),
+            expected
+        );
+    }
+    #[test]
+    fn can_copy_subsection() {
+        let template = "## Section\n!copy_last_day";
+        let yesterday = "## Section\nthing to copy\n### subsection";
+        let expected = "## Section\nthing to copy\n### subsection";
+        assert_eq!(
+            process_tokens(template, yesterday, date(2024, 11, 24)),
+            expected
+        );
+    }
+    #[test]
+    fn copy_section_can_deal_with_section_moves() {
+        let template = "## First\n!copy_last_day\n## Third\n## Second";
+        let yesterday = "## First\ntest\n## Second\n## Third";
+        let expected = "## First\ntest\n## Third\n## Second";
+        assert_eq!(
+            process_tokens(template, yesterday, date(2024, 11, 24)),
+            expected
+        );
+    }
+    #[test]
+    fn copy_section_can_deal_with_section_inserts() {
+        let template = "## First\n!copy_last_day\n## Second\n## Third";
+        let yesterday = "## First\ntest\n## Third";
+        let expected = "## First\ntest\n## Second\n## Third";
         assert_eq!(
             process_tokens(template, yesterday, date(2024, 11, 24)),
             expected

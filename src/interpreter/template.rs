@@ -19,6 +19,7 @@ pub struct OnDate {
 pub struct CopySection {
     pub start: String,
     pub end: String,
+    pub dont_copy: Vec<String>,
 }
 
 #[derive(Logos, Debug, PartialEq, Eq)]
@@ -44,7 +45,12 @@ fn copy_callback(lex: &Lexer<Token>) -> CopySection {
     let start = lex.extras.clone();
     let header_end = start.find(' ').unwrap_or(0);
     let end = "\n".to_string() + &start[..=header_end];
-    CopySection { start, end }
+    let dont_copy = vec![];
+    CopySection {
+        start,
+        end,
+        dont_copy,
+    }
 }
 
 fn header_callback(lex: &mut Lexer<Token>) -> String {
@@ -94,34 +100,36 @@ fn set_copy_section_end(template: Template, template_str: &str) -> Template {
     for token in template {
         match token {
             Token::CopyLastDay(copy) => {
-                result.push(Token::CopyLastDay(update_end(copy, template_str)));
+                result.push(Token::CopyLastDay(update_copy(copy, template_str)));
             }
-            Token::CopyTasks(copy) => result.push(Token::CopyTasks(update_end(copy, template_str))),
+            Token::CopyTasks(copy) => {
+                result.push(Token::CopyTasks(update_copy(copy, template_str)));
+            }
             _ => result.push(token),
         }
     }
     result
 }
 
-fn update_end(copy: CopySection, template: &str) -> CopySection {
-    let search_start = match template.find(&copy.start) {
-        Some(v) => v + copy.start.len(),
-        None => return copy,
+fn update_copy(copy: CopySection, template: &str) -> CopySection {
+    let Some(start) = template.find(&copy.start) else {
+        println!("Couldnt find section start on template somehow. This line should never trigger");
+        return copy;
     };
-
-    let next_section_start = match template[search_start..].find("\n#") {
-        None => return copy,
-        Some(value) => value + search_start,
-    };
-
-    let next_section_end = template[next_section_start + 1..]
-        .find('\n')
-        .map_or(template.len(), |v| v + next_section_start + 1);
-
-    let next_section = template[next_section_start..next_section_end].to_string();
+    let start = start + copy.start.len();
+    let end = template[start..]
+        .find(&copy.end)
+        .map_or(template.len(), |v| v + start);
+    let section = &template[start..end];
+    let subsections = section
+        .lines()
+        .filter(|x| x.starts_with('#'))
+        .map(std::string::ToString::to_string)
+        .collect();
     CopySection {
         start: copy.start,
-        end: next_section,
+        end: copy.end,
+        dont_copy: subsections,
     }
 }
 
@@ -189,6 +197,7 @@ mod tests {
             Token::CopyLastDay(CopySection {
                 start: "# sec".to_string(),
                 end: "\n# ".to_string(),
+                dont_copy: vec![],
             }),
         ];
         assert_eq!(parse("# sec\n!copy_last_day"), expected);
@@ -201,6 +210,7 @@ mod tests {
             Token::CopyTasks(CopySection {
                 start: "# sec".to_string(),
                 end: "\n# ".to_string(),
+                dont_copy: vec![],
             }),
         ];
         assert_eq!(parse("# sec\n!copy_tasks"), expected);
@@ -235,12 +245,14 @@ mod tests {
             Token::Literal("## Quotes\n".to_string()),
             Token::CopyLastDay(CopySection {
                 start: "## Quotes".to_string(),
-                end: "\n## Plans".to_string(),
+                end: "\n## ".to_string(),
+                dont_copy: vec![],
             }),
             Token::Literal("\n## Plans\n".to_string()),
             Token::CopyLastDay(CopySection {
                 start: "## Plans".to_string(),
-                end: "\n## Get a job".to_string(),
+                end: "\n## ".to_string(),
+                dont_copy: vec![],
             }),
             Token::Literal("\n".to_string()),
             Token::OnDate(OnDate {
@@ -270,7 +282,8 @@ mod tests {
             Token::Literal("\n".to_string()),
             Token::CopyTasks(CopySection {
                 start: "## Get a job".to_string(),
-                end: "\n### Esforços da semana".to_string(),
+                end: "\n## ".to_string(),
+                dont_copy: vec!["### Esforços da semana".to_string()],
             }),
             Token::Literal("\n### Esforços da semana\n## Cronograma\n".to_string()),
             Token::OnDate(OnDate {
@@ -305,12 +318,14 @@ mod tests {
             Token::Literal("\n## Qual a MVA do dia\n".to_string()),
             Token::CopyTasks(CopySection {
                 start: "## Qual a MVA do dia".to_string(),
-                end: "\n## Tasks".to_string(),
+                end: "\n## ".to_string(),
+                dont_copy: vec![],
             }),
             Token::Literal("\n## Tasks\n".to_string()),
             Token::CopyTasks(CopySection {
                 start: "## Tasks".to_string(),
-                end: "\n## Diary".to_string(),
+                end: "\n## ".to_string(),
+                dont_copy: vec![],
             }),
             Token::Literal("\n## Diary\n".to_string()),
         ];
