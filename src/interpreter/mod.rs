@@ -40,7 +40,9 @@ fn get_section_text(copy: &CopySection, yesterday: &str) -> String {
     };
 
     let section_end = match yesterday.get(section_start..) {
-        Some(value) => value.find(&copy.end).map_or(yesterday.len(), |v| v + section_start),
+        Some(value) => value
+            .find(&copy.end)
+            .map_or(yesterday.len(), |v| v + section_start),
         None => return format!("Could not copy section {0}", copy.start),
     };
 
