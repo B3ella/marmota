@@ -126,10 +126,11 @@ fn update_copy(copy: CopySection, template: &str) -> CopySection {
         return copy;
     };
     let start = start + copy.start.len();
-    let end = template[start..]
+    let end = template.get(start..)
+        .unwrap_or("")
         .find(&copy.end)
         .map_or(template.len(), |v| v + start);
-    let section = &template[start..end];
+    let section = &template.get(start..end).unwrap_or("");
     let subsections = section
         .lines()
         .filter(|x| x.starts_with('#'))
