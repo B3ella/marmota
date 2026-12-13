@@ -43,7 +43,9 @@ fn get_section_text(copy: &CopySection, yesterday: &str) -> String {
         .find(&copy.end)
         .map_or(yesterday.len(), |v| v + section_start);
 
-    let section_text = &yesterday[section_start..section_end];
+    let Some(section_text) = &yesterday.get(section_start..section_end) else {
+        return format!("Could not copy section {0}", copy.start);
+    };
     section_text
         .trim()
         .lines()
