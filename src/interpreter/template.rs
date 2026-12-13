@@ -44,7 +44,7 @@ pub enum Token {
 fn copy_callback(lex: &Lexer<Token>) -> CopySection {
     let start = lex.extras.clone();
     let header_end = start.find(' ').unwrap_or(0);
-    let end = "\n".to_string() + &start[..=header_end];
+    let end = "\n".to_string() + start.get(..=header_end).unwrap_or("#");
     let dont_copy = vec![];
     CopySection {
         start,
