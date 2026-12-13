@@ -169,4 +169,34 @@ mod tests {
             expected
         );
     }
+    #[test]
+    fn can_copy_subsection() {
+        let template = "## Section\n!copy_last_day";
+        let yesterday = "## Section\nthing to copy\n### subsection";
+        let expected = "## Section\nthing to copy\n### subsection";
+        assert_eq!(
+            process_tokens(template, yesterday, date(2024, 11, 24)),
+            expected
+        );
+    }
+    #[test]
+    fn copy_section_can_deal_with_section_moves() {
+        let template = "## First\n!copy_last_day\n## Third\n## Second";
+        let yesterday = "## First\ntest\n## Second\n## Third";
+        let expected = "## First\ntest\n## Third\n## Second";
+        assert_eq!(
+            process_tokens(template, yesterday, date(2024, 11, 24)),
+            expected
+        );
+    }
+    #[test]
+    fn copy_section_can_deal_with_section_inserts() {
+        let template = "## First\n!copy_last_day\n## Second\n## Third";
+        let yesterday = "## First\ntest\n## Third";
+        let expected = "## First\ntest\n## Second\n## Third";
+        assert_eq!(
+            process_tokens(template, yesterday, date(2024, 11, 24)),
+            expected
+        );
+    }
 }
