@@ -38,6 +38,8 @@ The !copy_tasks token ignores any completed tasks
 
 And !by_weekday will return different content depending on the day of the week
 
+For a single weekday, use `!on_<weekday>(text)` (for example `!on_wednesday(Text)`). It renders `text` only on that day and nothing on other days. The seven tokens are `!on_sunday`, `!on_monday`, `!on_tuesday`, `!on_wednesday`, `!on_thursday`, `!on_friday` and `!on_saturday`. The content cannot contain `)`.
+
 ## Quickstart
 
 By default grounghog will look for a template on the following path
