@@ -184,7 +184,13 @@ mod tests {
     fn content_between_parenthesis() {
         assert_eq!(
             get_content_between_parentheses("teste(test)teste"),
-            "test".to_string()
+            Ok("test".to_string())
+        );
+        assert!(
+            get_content_between_parentheses("teste(test teste").is_err()
+        );
+        assert!(
+            get_content_between_parentheses("teste test)teste").is_err()
         );
     }
 
