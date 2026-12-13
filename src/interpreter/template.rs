@@ -101,10 +101,10 @@ fn on_date(lex: &Lexer<Token>) -> OnDate {
 pub fn parse(template: &str) -> Template {
     let tokens = Token::lexer(template);
     let consolidated = consolidate_literal(tokens);
-    set_copy_section_end(consolidated, template)
+    update_tokens(consolidated, template)
 }
 
-fn set_copy_section_end(template: Template, template_str: &str) -> Template {
+fn update_tokens(template: Template, template_str: &str) -> Template {
     let mut result = vec![];
     for token in template {
         match token {
