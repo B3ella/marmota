@@ -44,7 +44,7 @@ pub enum Token {
 fn copy_callback(lex: &Lexer<Token>) -> CopySection {
     let start = lex.extras.clone();
     let header_end = start.find(' ').unwrap_or(0);
-    let end = "\n".to_string() + &start[..=header_end];
+    let end = "\n".to_string() + start.get(..=header_end).unwrap_or("#");
     let dont_copy = vec![];
     CopySection {
         start,
@@ -59,7 +59,10 @@ fn header_callback(lex: &mut Lexer<Token>) -> String {
 }
 
 fn by_weekday(lex: &Lexer<Token>) -> [String; 7] {
-    let result = get_content_between_parentheses(lex.slice());
+    let Ok(result) = get_content_between_parentheses(lex.slice()) else {
+        println!("could not parse by_weekday token, returning empty array");
+        return [const { String::new() }; 7];
+    };
     let content_by_day: Vec<String> = result
         .split(';')
         .map(str::trim)
@@ -73,7 +76,13 @@ fn by_weekday(lex: &Lexer<Token>) -> [String; 7] {
 }
 
 fn on_date(lex: &Lexer<Token>) -> OnDate {
-    let result = get_content_between_parentheses(lex.slice());
+    let Ok(result) = get_content_between_parentheses(lex.slice()) else {
+        println!("could not parse on_date token. returning impossible date instead");
+        return OnDate {
+            date: MonthDay { month: 0, day: 0 },
+            text: String::new(),
+        };
+    };
     let (date_expected, text) = result
         .split_once(',')
         .expect("Expected date on '(dd/mm)' format");
@@ -117,10 +126,12 @@ fn update_copy(copy: CopySection, template: &str) -> CopySection {
         return copy;
     };
     let start = start + copy.start.len();
-    let end = template[start..]
+    let end = template
+        .get(start..)
+        .unwrap_or("")
         .find(&copy.end)
         .map_or(template.len(), |v| v + start);
-    let section = &template[start..end];
+    let section = &template.get(start..end).unwrap_or("");
     let subsections = section
         .lines()
         .filter(|x| x.starts_with('#'))
@@ -153,15 +164,17 @@ fn consolidate_literal(tokens: Lexer<'_, Token>) -> Template {
     result
 }
 
-fn get_content_between_parentheses(line: &str) -> String {
-    let start_bytes = line
-        .find('(')
-        .expect("no opening brackets found in by weekday template line");
-    let end_bytes = line
-        .find(')')
-        .expect("no closing brackets found in by weekday template line");
-    let result = &line[start_bytes + 1..end_bytes];
-    result.to_string()
+fn get_content_between_parentheses(line: &str) -> Result<String, &'static str> {
+    let Some(start_bytes) = line.find('(') else {
+        return Err("No opening brackets found");
+    };
+    let Some(end_bytes) = line.find(')') else {
+        return Err("No closing brackets found");
+    };
+    line.get(start_bytes + 1..end_bytes).map_or(
+        Err("Could not slice content between parentheses"),
+        |value| Ok(value.to_string()),
+    )
 }
 #[cfg(test)]
 mod tests {
@@ -173,8 +186,10 @@ mod tests {
     fn content_between_parenthesis() {
         assert_eq!(
             get_content_between_parentheses("teste(test)teste"),
-            "test".to_string()
+            Ok("test".to_string())
         );
+        assert!(get_content_between_parentheses("teste(test teste").is_err());
+        assert!(get_content_between_parentheses("teste test)teste").is_err());
     }
 
     #[test]
