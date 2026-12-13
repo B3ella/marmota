@@ -126,7 +126,8 @@ fn update_copy(copy: CopySection, template: &str) -> CopySection {
         return copy;
     };
     let start = start + copy.start.len();
-    let end = template.get(start..)
+    let end = template
+        .get(start..)
         .unwrap_or("")
         .find(&copy.end)
         .map_or(template.len(), |v| v + start);
@@ -187,12 +188,8 @@ mod tests {
             get_content_between_parentheses("teste(test)teste"),
             Ok("test".to_string())
         );
-        assert!(
-            get_content_between_parentheses("teste(test teste").is_err()
-        );
-        assert!(
-            get_content_between_parentheses("teste test)teste").is_err()
-        );
+        assert!(get_content_between_parentheses("teste(test teste").is_err());
+        assert!(get_content_between_parentheses("teste test)teste").is_err());
     }
 
     #[test]
