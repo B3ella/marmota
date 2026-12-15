@@ -1,3 +1,4 @@
+use chrono::Weekday;
 use logos::{Lexer, Logos};
 pub type TemplateLine = Token;
 
@@ -12,6 +13,12 @@ pub struct MonthDay {
 #[derive(Debug, PartialEq, Eq)]
 pub struct OnDate {
     pub date: MonthDay,
+    pub text: String,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct OnWeekday {
+    pub day: Weekday,
     pub text: String,
 }
 
@@ -36,6 +43,11 @@ pub enum Token {
     ByWeekday([String; 7]),
     #[regex(r"!on_date(\ |\t|\n|\r)*\(\d{1,2}\/\d{1,2},.*?\)", on_date)]
     OnDate(OnDate),
+    #[regex(
+        r"!on_(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\([^)]*\)",
+        on_weekday
+    )]
+    OnWeekday(OnWeekday),
     #[regex(r"#+\ .+?\n", header_callback)]
     #[regex(r".|\n", |lex| lex.slice().to_string())]
     Literal(String),
@@ -73,6 +85,27 @@ fn by_weekday(lex: &Lexer<Token>) -> [String; 7] {
         .to_vec();
     let content_by_day: [String; 7] = content_by_day.try_into().expect("Expected 7 days");
     content_by_day
+}
+
+fn on_weekday(lex: &Lexer<Token>) -> OnWeekday {
+    let slice = lex.slice();
+    let (name, rest) = slice
+        .strip_prefix("!on_")
+        .and_then(|s| s.split_once('('))
+        .expect("on_weekday token has the form !on_<weekday>(text)");
+    let day = match name {
+        "sunday" => Weekday::Sun,
+        "monday" => Weekday::Mon,
+        "tuesday" => Weekday::Tue,
+        "wednesday" => Weekday::Wed,
+        "thursday" => Weekday::Thu,
+        "friday" => Weekday::Fri,
+        _ => Weekday::Sat,
+    };
+    OnWeekday {
+        day,
+        text: rest.trim_end_matches(')').trim().to_string(),
+    }
 }
 
 fn on_date(lex: &Lexer<Token>) -> OnDate {

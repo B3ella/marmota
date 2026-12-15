@@ -1,6 +1,6 @@
 mod template;
 use crate::interpreter::template::CopySection;
-use chrono::{DateTime, Datelike, Local};
+use chrono::{DateTime, Datelike, Local, Weekday};
 
 pub fn process_tokens(template: &str, yesterday: &str, date: DateTime<Local>) -> String {
     let mut result = String::new();
@@ -21,6 +21,7 @@ fn process_token(
         template::TemplateLine::CopyLastDay(section) => get_section_text(section, yesterday),
         template::TemplateLine::ByWeekday(content_by_day) => by_weekday(content_by_day, date),
         template::TemplateLine::OnDate(params) => on_date(&params.date, &params.text, date),
+        template::TemplateLine::OnWeekday(params) => on_weekday(params.day, &params.text, date),
         template::TemplateLine::Literal(literal) => literal.clone(),
     }
 }
@@ -61,6 +62,13 @@ fn by_weekday(content_by_day: &[String; 7], date: DateTime<Local>) -> String {
     let index = date.weekday().num_days_from_sunday();
     let index = usize::try_from(index).expect("Cannot convert weekday to usize");
     content_by_day.get(index).unwrap_or(&String::new()).clone()
+}
+
+fn on_weekday(expected_day: Weekday, text: &str, real_date: DateTime<Local>) -> String {
+    if real_date.weekday() == expected_day {
+        return text.to_string();
+    }
+    String::new()
 }
 
 fn on_date(expected_date: &template::MonthDay, text: &str, real_date: DateTime<Local>) -> String {
@@ -144,6 +152,30 @@ mod tests {
         let output = process_tokens("# Tasks\n!copy_tasks", yesterday, date(2024, 1, 8));
         assert_eq!(output, "# Tasks\n- [ ] pending");
     }
+    #[test]
+    fn on_weekday_token_renders_only_on_its_day() {
+        let tokens = [
+            ("sunday", 7),
+            ("monday", 8),
+            ("tuesday", 9),
+            ("wednesday", 10),
+            ("thursday", 11),
+            ("friday", 12),
+            ("saturday", 13),
+        ];
+        for (name, day) in tokens {
+            let template = format!("!on_{name}(Text)");
+            for candidate in 7..=13 {
+                let expected = if candidate == day { "Text" } else { "" };
+                assert_eq!(
+                    process_tokens(&template, "", date(2024, 1, candidate)),
+                    expected,
+                    "{name} on day {candidate}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn on_date_returns_content_on_date() {
         let template = "!on_date(20/11, test text)";
