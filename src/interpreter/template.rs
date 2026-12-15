@@ -278,6 +278,50 @@ mod tests {
         assert_eq!(parse("!on_date(20/11, 17:00 - dentista)"), vec![expected]);
     }
     #[test]
+    fn can_parse_on_weekday() {
+        let expected = Token::OnWeekday(OnWeekday {
+            day: Weekday::Sun,
+            text: "test".to_string(),
+        });
+        assert_eq!(parse("!on_sunday(test)"), vec![expected]);
+
+        let expected = Token::OnWeekday(OnWeekday {
+            day: Weekday::Mon,
+            text: "test".to_string(),
+        });
+        assert_eq!(parse("!on_monday(test)"), vec![expected]);
+
+        let expected = Token::OnWeekday(OnWeekday {
+            day: Weekday::Tue,
+            text: "test".to_string(),
+        });
+        assert_eq!(parse("!on_tuesday(test)"), vec![expected]);
+
+        let expected = Token::OnWeekday(OnWeekday {
+            day: Weekday::Wed,
+            text: "test".to_string(),
+        });
+        assert_eq!(parse("!on_wednesday(test)"), vec![expected]);
+
+        let expected = Token::OnWeekday(OnWeekday {
+            day: Weekday::Thu,
+            text: "test".to_string(),
+        });
+        assert_eq!(parse("!on_thursday(test)"), vec![expected]);
+
+        let expected = Token::OnWeekday(OnWeekday {
+            day: Weekday::Fri,
+            text: "test".to_string(),
+        });
+        assert_eq!(parse("!on_friday(test)"), vec![expected]);
+
+        let expected = Token::OnWeekday(OnWeekday {
+            day: Weekday::Sat,
+            text: "test".to_string(),
+        });
+        assert_eq!(parse("!on_saturday(test)"), vec![expected]);
+    }
+    #[test]
     fn can_parse_literal() {
         let expected = vec![Token::Literal("Literal".to_string())];
         assert_eq!(parse("Literal"), expected);
