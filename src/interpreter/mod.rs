@@ -35,27 +35,59 @@ fn copy_tasks(yesterday: &str, current_section: &CopySection) -> String {
 }
 
 fn get_section_text(copy: &CopySection, yesterday: &str) -> String {
-    let section_start = match yesterday.find(&copy.start) {
-        Some(v) => v + copy.start.len(),
-        None => return String::new(),
-    };
-
-    let section_end = match yesterday.get(section_start..) {
-        Some(value) => value
-            .find(&copy.end)
-            .map_or(yesterday.len(), |v| v + section_start),
-        None => return format!("Could not copy section {0}", copy.start),
-    };
-
-    let Some(section_text) = &yesterday.get(section_start..section_end) else {
-        return format!("Could not copy section {0}", copy.start);
-    };
-    section_text
-        .trim()
-        .lines()
-        .filter(|line| !copy.dont_copy.contains(&(*line).to_string()))
+    let section_text = get_sections(yesterday)
+        .into_iter()
+        .filter(|x| x.title == copy.start)
+        .map(|x| x.content.replace(&x.title, ""))
         .collect::<Vec<_>>()
-        .join("\n")
+        .join("\n");
+
+    filter_section(section_text.trim(), &copy.dont_copy)
+}
+
+fn filter_section(text: &str, dont_copy: &[String]) -> String {
+    let mut result = text.to_string();
+    let sections = get_sections(text);
+
+    for section in sections {
+        if dont_copy.contains(&section.title) {
+            result = result.replace(&section.content, "").trim().to_string();
+        }
+    }
+    result
+}
+
+struct Section {
+    title: String,
+    content: String,
+}
+
+fn get_sections(text: &str) -> Vec<Section> {
+    let sections_titles = text.lines().filter(|x| x.starts_with('#'));
+    sections_titles
+        .map(|section_title| Section {
+            title: section_title.to_string(),
+            content: get_section_content(text, section_title),
+        })
+        .collect()
+}
+
+fn get_section_content(text: &str, title: &str) -> String {
+    let Some(start) = text.find(title) else {
+        return String::new();
+    };
+    let Some(after_start) = text.get(start + title.len()..) else {
+        return String::new();
+    };
+
+    let header_level = title.find(' ').unwrap_or(0);
+    let header = "#".repeat(header_level);
+    let end_marker = format!("\n{header} ");
+
+    let end = after_start
+        .find(&end_marker)
+        .map_or(text.len(), |x| x + start + title.len());
+    text.get(start..end).unwrap_or("").to_string()
 }
 
 fn by_weekday(content_by_day: &[String; 7], date: DateTime<Local>) -> String {
@@ -203,9 +235,9 @@ mod tests {
     }
     #[test]
     fn wont_duplicate_section() {
-        let template = "## Section\n!copy_last_day\n### subsection";
-        let yesterday = "## Section\nthing to copy\n### subsection";
-        let expected = "## Section\nthing to copy\n### subsection";
+        let template = "## Section\n!copy_last_day\n### subsection\nsubsection_text";
+        let yesterday = "## Section\nthing to copy\n### subsection\nsubsection_text";
+        let expected = "## Section\nthing to copy\n### subsection\nsubsection_text";
         assert_eq!(
             process_tokens(template, yesterday, date(2024, 11, 24)),
             expected
