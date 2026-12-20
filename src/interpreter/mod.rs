@@ -50,12 +50,35 @@ fn get_section_text(copy: &CopySection, yesterday: &str) -> String {
     let Some(section_text) = &yesterday.get(section_start..section_end) else {
         return format!("Could not copy section {0}", copy.start);
     };
-    section_text
-        .trim()
-        .lines()
-        .filter(|line| !copy.dont_copy.contains(&(*line).to_string()))
-        .collect::<Vec<_>>()
-        .join("\n")
+
+    filter_section(section_text.trim(), &copy.dont_copy)
+}
+
+fn filter_section(text: &str, dont_copy: &Vec<String>) -> String {
+    let mut result = text.to_string();
+
+    for section in dont_copy {
+        let Some(start) = result.find(section) else {
+            continue;
+        };
+        let Some(after_start) = result.get(start + section.len()..) else {
+            continue;
+        };
+        let next_section_start = after_start
+            .find('#')
+            .map_or(result.len(), |x| x + start + section.len());
+        let Some(after_next_section_start) = result.get(next_section_start..) else {
+            continue;
+        };
+        let end = after_next_section_start
+            .find('\n')
+            .map_or(result.len(), |x| x + next_section_start);
+        result = result
+            .replace(result.get(start..end).unwrap_or(""), "")
+            .trim()
+            .to_string();
+    }
+    result
 }
 
 fn by_weekday(content_by_day: &[String; 7], date: DateTime<Local>) -> String {
