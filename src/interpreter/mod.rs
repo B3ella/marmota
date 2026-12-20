@@ -203,9 +203,9 @@ mod tests {
     }
     #[test]
     fn wont_duplicate_section() {
-        let template = "## Section\n!copy_last_day\n### subsection";
-        let yesterday = "## Section\nthing to copy\n### subsection";
-        let expected = "## Section\nthing to copy\n### subsection";
+        let template = "## Section\n!copy_last_day\n### subsection\nsubsection_text";
+        let yesterday = "## Section\nthing to copy\n### subsection\nsubsection_text";
+        let expected = "## Section\nthing to copy\n### subsection\nsubsection_text";
         assert_eq!(
             process_tokens(template, yesterday, date(2024, 11, 24)),
             expected
