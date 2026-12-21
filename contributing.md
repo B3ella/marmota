@@ -22,6 +22,7 @@ cargo build --verbose --locked
 cargo test --verbose
 cargo fmt --check
 cargo clippy --all-targets --all-features -- -D warnings
+cargo llvm-cov --all-features --workspace --fail-under-lines 95 --locked
 ```
 ## Building from source
 ```bash
