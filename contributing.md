@@ -11,9 +11,10 @@ cargo run
 ## Project Structure
 - `src/main.rs` — CLI entry point
 - `src/config.rs` — configuration loading and default settings
-- `src/daily_note/interpreter.rs` — template token processing
-- `src/daily_note/mod.rs` — daily note generation flow
-- `.gitub/workflows/ci.yml` — pipeline definition
+- `src/daily_note.rs` — controls the flow of application. get latest note, create daily note, read template etc.
+- `src/interpreter/mod.rs` — generates a daily note based on a template, last note and date
+- `src/interpreter/template.rs` — parses the string template into an array of tokens
+- `.github/workflows/ci.yml` — pipeline definition
 ## Before opening a pull request
 Before opening a pull request make sure your code passes
 ```bash

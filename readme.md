@@ -150,7 +150,7 @@ Marmota processes markdown templates and supports a few special tokens.
 !copy_last_day
 ```
 
-This copies the matching section from yesterday’s note
+This copies the matching section from the latest note
 
 ### Copy Tasks
 
@@ -176,8 +176,17 @@ Completed taks are lines that start with:
 ```
 
 This selects a value based on the current day of the week.
-It expexts a list of 7 values in between square brackets separated by semicolons
+It expexts a list of 7 values in between parentheses separated by semicolons
 The first value is the one for sunday and it goes on to saturday
+
+### Date-specific content
+
+```md
+!on_date(11/12, my birthday!!)
+```
+
+This returns a value if the date (dd/mm) matches. Otherwise it returns an empty string
+
 
 ## Configuration
 
@@ -189,17 +198,16 @@ Marmota reads config from:
 
 If the file does not exist, it falls back to these defaults:
 
-```ini
-template_path="~/Notes/templates/dnt.md"
-archive_path="~/Notes/daily-note/"
-symlink_path="~/Notes/daily-note.md"
+```toml
+template="~/Notes/templates/dnt.md"
+archive="~/Notes/daily-note/"
 ```
 
-template_path is the path to the template file
+template is the path to the template file
 
-archive_path is where the generate notes will be stored
+archive is where the generate notes will be stored
 
-symlink_path is the shortcut for the current daily note
+there is also an optional `symlink`. `symlink` is the shortcut for the current daily note
 
 You can override the config path with:
 
