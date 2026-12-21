@@ -2,7 +2,7 @@
 name: Bug issue template
 about: Report unexpected behavior in Marmota
 title: ''
-labels: fix
+labels: Fix
 assignees: ''
 
 ---
