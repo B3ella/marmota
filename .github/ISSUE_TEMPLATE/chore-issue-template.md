@@ -2,7 +2,7 @@
 name: Chore issue template
 about: Propose a project maintenance task
 title: ''
-labels: chore
+labels: Chore
 assignees: ''
 
 ---

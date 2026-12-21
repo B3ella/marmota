@@ -2,7 +2,7 @@
 name: Feature issue template
 about: Suggest a new feature or improvement
 title: ''
-labels: feature
+labels: Feature
 assignees: ''
 
 ---

@@ -2,7 +2,7 @@
 name: Refactor issue template
 about: Suggest an improvement to the internal implementation
 title: ''
-labels: refactor
+labels: Refactor
 assignees: ''
 
 ---
