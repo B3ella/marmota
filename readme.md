@@ -176,7 +176,7 @@ Completed taks are lines that start with:
 ```
 
 This selects a value based on the current day of the week.
-It expexts a list of 7 values in between square brackets separated by semicolons
+It expexts a list of 7 values in between parentheses separated by semicolons
 The first value is the one for sunday and it goes on to saturday
 
 ## Configuration
