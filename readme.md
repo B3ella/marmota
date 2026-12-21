@@ -150,7 +150,7 @@ Marmota processes markdown templates and supports a few special tokens.
 !copy_last_day
 ```
 
-This copies the matching section from yesterday’s note
+This copies the matching section from the latest note
 
 ### Copy Tasks
 
