@@ -56,7 +56,7 @@ jobs:
       - name: Install cargo-llvm-cov
         uses: taiki-e/install-action@5b998cbb89ec98c8b452ad57cba5db9c368e4f55
         with:
-          tool: cargo-hack@0.5.24
+          tool: cargo-llvm-cov@34e114876b0b11c390a56381ad16ebd13914f8d5
 
       - name: Install Clippy
         run: rustup component add clippy
