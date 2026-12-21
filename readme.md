@@ -189,17 +189,16 @@ Marmota reads config from:
 
 If the file does not exist, it falls back to these defaults:
 
-```ini
-template_path="~/Notes/templates/dnt.md"
-archive_path="~/Notes/daily-note/"
-symlink_path="~/Notes/daily-note.md"
+```toml
+template="~/Notes/templates/dnt.md"
+archive="~/Notes/daily-note/"
 ```
 
-template_path is the path to the template file
+template is the path to the template file
 
-archive_path is where the generate notes will be stored
+archive is where the generate notes will be stored
 
-symlink_path is the shortcut for the current daily note
+there is also an optional `symlink`. `symlink` is the shortcut for the current daily note
 
 You can override the config path with:
 
