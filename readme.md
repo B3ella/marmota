@@ -179,6 +179,15 @@ This selects a value based on the current day of the week.
 It expexts a list of 7 values in between parentheses separated by semicolons
 The first value is the one for sunday and it goes on to saturday
 
+### Date-specific content
+
+```md
+!on_date(11/12, my birthday!!)
+```
+
+This returns a value if the date (dd/mm) matches. Otherwise it returns an empty string
+
+
 ## Configuration
 
 Marmota reads config from:
