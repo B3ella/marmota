@@ -273,4 +273,14 @@ mod tests {
             expected
         );
     }
+    #[test]
+    fn doesnt_match_title_subset() {
+        let template = "# Café\n!copy_tasks";
+        let yesterday = "# Caféteria\nwrong\n\n# Café\n- [ ] keep";
+        let expected = "# Café\n- [ ] keep";
+        assert_eq!(
+            process_tokens(template, yesterday, date(2024, 11, 24)),
+            expected
+        );
+    }
 }
