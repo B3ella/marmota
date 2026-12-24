@@ -37,7 +37,7 @@ pub enum Token {
     #[regex(r"!copy_tasks", copy_callback)]
     CopyTasks(CopySection),
     #[regex(
-        r"!by_weekday(\ |\t|\n|\r)*\(([^;]*;){6}([^;]*;?)(\ |\t|\n|\r)*\)",
+        r"!by_weekday(\ |\t|\n|\r)*\(([^;\(\)]*;){6}([^;\(\)]*;?)(\ |\t|\n|\r)*\)",
         by_weekday
     )]
     ByWeekday([String; 7]),
