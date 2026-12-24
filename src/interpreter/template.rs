@@ -237,6 +237,19 @@ mod tests {
             "7".to_string(),
         ])];
         assert_eq!(parse("!by_weekday(1;2;3;4;5;6;7)"), expected);
+        let expected = vec![
+            Token::ByWeekday([
+                "S".to_string(),
+                "M".to_string(),
+                "T".to_string(),
+                "W".to_string(),
+                "T".to_string(),
+                "F".to_string(),
+                "S".to_string(),
+            ]),
+            Token::Literal("\nmeeting (noon)".to_string())
+        ];
+        assert_eq!(parse("!by_weekday(S;M;T;W;T;F;S)\nmeeting (noon)"), expected);
     }
     #[test]
     fn can_parse_copy_last_day() {
