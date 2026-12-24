@@ -236,6 +236,7 @@ mod tests {
             "6".to_string(),
             "7".to_string(),
         ])];
+        parse("!by_weekday()S;M;T;W;T;F;S)"); // should not panic
         assert_eq!(parse("!by_weekday(1;2;3;4;5;6;7)"), expected);
         let expected = vec![
             Token::ByWeekday([
