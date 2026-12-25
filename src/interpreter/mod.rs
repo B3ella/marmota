@@ -67,7 +67,7 @@ fn get_sections(text: &str) -> Vec<Section> {
     sections_titles
         .map(|section_title| Section {
             title: section_title.to_string(),
-            content: get_section_content(text, section_title),
+            content: get_section_content(text, &format!("{section_title}\n")),
         })
         .collect()
 }
@@ -278,6 +278,13 @@ mod tests {
         let template = "# Café\n!copy_tasks";
         let yesterday = "# Caféteria\nwrong\n\n# Café\n- [ ] keep";
         let expected = "# Café\n- [ ] keep";
+        assert_eq!(
+            process_tokens(template, yesterday, date(2024, 11, 24)),
+            expected
+        );
+        let template = "# Café\n!copy_tasks";
+        let yesterday = "# Caféteria\nwrong\n\n# Café";
+        let expected = "# Café";
         assert_eq!(
             process_tokens(template, yesterday, date(2024, 11, 24)),
             expected
