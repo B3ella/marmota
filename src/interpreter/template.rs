@@ -37,7 +37,7 @@ pub enum Token {
     #[regex(r"!copy_tasks", copy_callback)]
     CopyTasks(CopySection),
     #[regex(
-        r"!by_weekday(\ |\t|\n|\r)*\(([^;]*;){6}([^;]*;?)(\ |\t|\n|\r)*\)",
+        r"!by_weekday(\ |\t|\n|\r)*\(([^;\(\)]*;){6}([^;\(\)]*;?)(\ |\t|\n|\r)*\)",
         by_weekday
     )]
     ByWeekday([String; 7]),
@@ -186,9 +186,9 @@ fn consolidate_literal(tokens: Lexer<'_, Token>) -> Template {
             continue;
         }
         if !literal_buffer.is_empty() {
-            result.push(Token::Literal(literal_buffer));
+            result.push(Token::Literal(literal_buffer.clone()));
+            literal_buffer.clear();
         }
-        literal_buffer = String::new();
         result.push(token);
     }
     if !literal_buffer.is_empty() {
@@ -236,7 +236,24 @@ mod tests {
             "6".to_string(),
             "7".to_string(),
         ])];
+        parse("!by_weekday()S;M;T;W;T;F;S)"); // should not panic
         assert_eq!(parse("!by_weekday(1;2;3;4;5;6;7)"), expected);
+        let expected = vec![
+            Token::ByWeekday([
+                "S".to_string(),
+                "M".to_string(),
+                "T".to_string(),
+                "W".to_string(),
+                "T".to_string(),
+                "F".to_string(),
+                "S".to_string(),
+            ]),
+            Token::Literal("\nmeeting (noon)".to_string()),
+        ];
+        assert_eq!(
+            parse("!by_weekday(S;M;T;W;T;F;S)\nmeeting (noon)"),
+            expected
+        );
     }
     #[test]
     fn can_parse_copy_last_day() {
