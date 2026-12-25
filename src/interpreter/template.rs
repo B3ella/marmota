@@ -186,9 +186,9 @@ fn consolidate_literal(tokens: Lexer<'_, Token>) -> Template {
             continue;
         }
         if !literal_buffer.is_empty() {
-            result.push(Token::Literal(literal_buffer));
+            result.push(Token::Literal(literal_buffer.clone()));
+            literal_buffer.clear();
         }
-        literal_buffer = String::new();
         result.push(token);
     }
     if !literal_buffer.is_empty() {
