@@ -248,9 +248,12 @@ mod tests {
                 "F".to_string(),
                 "S".to_string(),
             ]),
-            Token::Literal("\nmeeting (noon)".to_string())
+            Token::Literal("\nmeeting (noon)".to_string()),
         ];
-        assert_eq!(parse("!by_weekday(S;M;T;W;T;F;S)\nmeeting (noon)"), expected);
+        assert_eq!(
+            parse("!by_weekday(S;M;T;W;T;F;S)\nmeeting (noon)"),
+            expected
+        );
     }
     #[test]
     fn can_parse_copy_last_day() {
