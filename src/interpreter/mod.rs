@@ -38,7 +38,7 @@ fn get_section_text(copy: &CopySection, yesterday: &str) -> String {
     let section_text = get_sections(yesterday)
         .into_iter()
         .filter(|x| x.title == copy.start)
-        .map(|x| x.content.replace(&x.title, ""))
+        .map(|x| x.content.strip_prefix(&x.title).unwrap_or("").to_string())
         .collect::<Vec<_>>()
         .join("\n");
 
@@ -46,48 +46,51 @@ fn get_section_text(copy: &CopySection, yesterday: &str) -> String {
 }
 
 fn filter_section(text: &str, dont_copy: &[String]) -> String {
-    let mut result = text.to_string();
-    let sections = get_sections(text);
-
-    for section in sections {
+    let mut result = String::new();
+    let mut position = 0;
+    for section in get_sections(text) {
         if dont_copy.contains(&section.title) {
-            result = result.replace(&section.content, "").trim().to_string();
+            result += text.get(position..section.start).unwrap_or("");
+            position = position.max(section.start + section.content.len());
         }
     }
-    result
+    result += text.get(position..).unwrap_or("");
+    result.trim().to_string()
 }
 
 struct Section {
+    /// Where the heading starts in the text.
+    start: usize,
     title: String,
+    /// The section's text, heading included.
     content: String,
 }
 
 fn get_sections(text: &str) -> Vec<Section> {
-    let sections_titles = text.lines().filter(|x| x.starts_with('#'));
-    sections_titles
-        .map(|section_title| Section {
-            title: section_title.to_string(),
-            content: get_section_content(text, &format!("{section_title}\n")),
-        })
-        .collect()
+    let mut sections = vec![];
+    let mut start = 0;
+    for line in text.split_inclusive('\n') {
+        if line.starts_with('#') {
+            let title = line.trim_end_matches(['\r', '\n']);
+            sections.push(Section {
+                start,
+                title: title.to_string(),
+                content: get_section_content(text.get(start..).unwrap_or(""), title),
+            });
+        }
+        start += line.len();
+    }
+    sections
 }
 
+/// `text` starts at the heading `title`.
 fn get_section_content(text: &str, title: &str) -> String {
-    let Some(start) = text.find(title) else {
-        return String::new();
-    };
-    let Some(after_start) = text.get(start + title.len()..) else {
-        return String::new();
-    };
-
     let header_level = title.find(' ').unwrap_or(0);
     let header = "#".repeat(header_level);
     let end_marker = format!("\n{header} ");
 
-    let end = after_start
-        .find(&end_marker)
-        .map_or(text.len(), |x| x + start + title.len());
-    text.get(start..end).unwrap_or("").to_string()
+    let end = text.find(&end_marker).unwrap_or(text.len());
+    text.get(..end).unwrap_or("").to_string()
 }
 
 fn by_weekday(content_by_day: &[String; 7], date: DateTime<Local>) -> String {
@@ -243,6 +246,33 @@ mod tests {
             expected
         );
     }
+
+    fn copy_work_section(yesterday: &str) -> String {
+        process_tokens("# work\n!copy_last_day", yesterday, date(2024, 1, 1))
+    }
+
+    #[test]
+    fn copy_section_keeps_the_heading_text_inside_the_section() {
+        let yesterday = "# work\ncheck # work today\n## work\ndone";
+        assert_eq!(copy_work_section(yesterday), yesterday);
+    }
+
+    #[test]
+    fn copy_section_starts_at_the_heading_line() {
+        for before in ["## work\nnot this", "notes about # work\nnot this"] {
+            let yesterday = format!("{before}\n# work\nthis");
+            assert_eq!(copy_work_section(&yesterday), "# work\nthis");
+        }
+    }
+
+    #[test]
+    fn skipped_subsection_is_removed_only_at_its_heading() {
+        let template = "# work\n!copy_last_day\n## done";
+        let yesterday = "# work\nmove to ## done\n## done";
+        let actual = process_tokens(template, yesterday, date(2024, 1, 1));
+        assert_eq!(actual, "# work\nmove to ## done\n## done");
+    }
+
     #[test]
     fn can_copy_subsection() {
         let template = "## Section\n!copy_last_day";
