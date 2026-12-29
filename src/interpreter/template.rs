@@ -116,15 +116,24 @@ fn on_date(lex: &Lexer<Token>) -> OnDate {
             text: String::new(),
         };
     };
-    let (date_expected, text) = result
-        .split_once(',')
-        .expect("Expected date on '(dd/mm)' format");
-    let (day, month) = date_expected
-        .trim()
-        .split_once('/')
-        .expect("Expected month/day format");
-    let month: u32 = month.parse().expect("Expected month to be a number");
-    let day: u32 = day.parse().expect("Expected day to be a number");
+    // Fall back to an impossible date (which never matches) instead of
+    // panicking when the date cannot be read, e.g. non-ASCII digits.
+    let impossible = || OnDate {
+        date: MonthDay { month: 0, day: 0 },
+        text: String::new(),
+    };
+    let Some((date_expected, text)) = result.split_once(',') else {
+        println!("could not parse on_date token. returning impossible date instead");
+        return impossible();
+    };
+    let Some((day, month)) = date_expected.trim().split_once('/') else {
+        println!("could not parse on_date token. returning impossible date instead");
+        return impossible();
+    };
+    let (Ok(month), Ok(day)) = (month.parse::<u32>(), day.parse::<u32>()) else {
+        println!("could not parse on_date token. returning impossible date instead");
+        return impossible();
+    };
     OnDate {
         date: MonthDay { month, day },
         text: text.trim().to_string(),
@@ -293,6 +302,16 @@ mod tests {
             text: "17:00 - dentista".to_string(),
         });
         assert_eq!(parse("!on_date(20/11, 17:00 - dentista)"), vec![expected]);
+    }
+    #[test]
+    fn on_date_with_non_ascii_digits_does_not_panic() {
+        // The regex \d also matches non-ASCII digits such as Arabic-Indic
+        // digits, which u32::parse rejects.
+        let expected = Token::OnDate(OnDate {
+            date: MonthDay { month: 0, day: 0 },
+            text: String::new(),
+        });
+        assert_eq!(parse("!on_date(١٢/٠٣,test)"), vec![expected]);
     }
     #[test]
     fn can_parse_on_weekday() {
