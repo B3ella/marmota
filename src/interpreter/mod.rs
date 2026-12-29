@@ -38,7 +38,7 @@ fn get_section_text(copy: &CopySection, yesterday: &str) -> String {
     let section_text = get_sections(yesterday)
         .into_iter()
         .filter(|x| x.title == copy.start)
-        .map(|x| x.content.strip_prefix(&x.title).unwrap_or("").to_string())
+        .map(|x| x.body().to_string())
         .collect::<Vec<_>>()
         .join("\n");
 
@@ -46,24 +46,29 @@ fn get_section_text(copy: &CopySection, yesterday: &str) -> String {
 }
 
 fn filter_section(text: &str, dont_copy: &[String]) -> String {
-    let mut result = String::new();
-    let mut position = 0;
+    let mut result = format!("\n{text}\n");
+
     for section in get_sections(text) {
         if dont_copy.contains(&section.title) {
-            result += text.get(position..section.start).unwrap_or("");
-            position = position.max(section.start + section.content.len());
+            let section = format!("\n{}\n", section.content);
+            result = result.replacen(&section, "\n", 1);
         }
     }
-    result += text.get(position..).unwrap_or("");
+
     result.trim().to_string()
 }
 
 struct Section {
-    /// Where the heading starts in the text.
-    start: usize,
     title: String,
     /// The section's text, heading included.
     content: String,
+}
+
+impl Section {
+    /// The section's text without its heading line.
+    fn body(&self) -> &str {
+        self.content.split_once('\n').map_or("", |(_, body)| body)
+    }
 }
 
 fn get_sections(text: &str) -> Vec<Section> {
@@ -73,7 +78,6 @@ fn get_sections(text: &str) -> Vec<Section> {
         if line.starts_with('#') {
             let title = line.trim_end_matches(['\r', '\n']);
             sections.push(Section {
-                start,
                 title: title.to_string(),
                 content: get_section_content(text.get(start..).unwrap_or(""), title),
             });
@@ -271,6 +275,19 @@ mod tests {
         let yesterday = "# work\nmove to ## done\n## done";
         let actual = process_tokens(template, yesterday, date(2024, 1, 1));
         assert_eq!(actual, "# work\nmove to ## done\n## done");
+    }
+
+    #[test]
+    fn repeated_skipped_subsection_is_removed_whole() {
+        let template = "# work\n!copy_last_day\n## done";
+        let yesterday = "# work\nkeep\n## done\na\n## next\nb\n## done\na\nc";
+        let actual = process_tokens(template, yesterday, date(2024, 1, 1));
+        assert_eq!(actual, "# work\nkeep\n## next\nb\n## done");
+    }
+
+    #[test]
+    fn section_with_only_its_heading_has_an_empty_body() {
+        assert_eq!(copy_work_section("# work"), "# work");
     }
 
     #[test]
