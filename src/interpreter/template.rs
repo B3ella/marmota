@@ -163,20 +163,13 @@ fn update_tokens(template: Template, template_str: &str) -> Template {
 }
 
 fn update_copy(copy: CopySection, template: &str) -> CopySection {
-    let Some(start) = template.find(&copy.start) else {
-        println!("Couldnt find section start on template somehow. This line should never trigger");
-        return copy;
-    };
-    let start = start + copy.start.len();
-    let end = template
-        .get(start..)
-        .unwrap_or("")
-        .find(&copy.end)
-        .map_or(template.len(), |v| v + start);
-    let section = &template.get(start..end).unwrap_or("");
-    let subsections = section
+    let next_section = copy.end.trim_start();
+    let subsections = template
         .lines()
-        .filter(|x| x.starts_with('#'))
+        .skip_while(|line| line.trim_end() != copy.start)
+        .skip(1)
+        .take_while(|line| !line.starts_with(next_section))
+        .filter(|line| line.starts_with('#'))
         .map(std::string::ToString::to_string)
         .collect();
     CopySection {
