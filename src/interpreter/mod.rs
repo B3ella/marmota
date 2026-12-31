@@ -42,7 +42,7 @@ fn get_section_text(copy: &CopySection, yesterday: &str) -> String {
         .collect::<Vec<_>>()
         .join("\n");
 
-    filter_section(section_text.trim(), &copy.dont_copy)
+    filter_section(trim_blank_lines(&section_text), &copy.dont_copy)
 }
 
 fn filter_section(text: &str, dont_copy: &[String]) -> String {
@@ -55,7 +55,19 @@ fn filter_section(text: &str, dont_copy: &[String]) -> String {
         }
     }
 
-    result.trim().to_string()
+    trim_blank_lines(&result).to_string()
+}
+
+/// Like `trim`, but keeps the indentation of the first line that has text.
+fn trim_blank_lines(text: &str) -> &str {
+    let mut text = text.trim_end();
+    while let Some((line, rest)) = text.split_once('\n') {
+        if !line.trim().is_empty() {
+            break;
+        }
+        text = rest;
+    }
+    text
 }
 
 struct Section {
@@ -334,6 +346,33 @@ mod tests {
             expected
         );
     }
+    #[test]
+    fn copy_section_keeps_the_indentation_of_its_first_line() {
+        for token in ["!copy_last_day", "!copy_tasks"] {
+            for body in [
+                "    let a = 42;\n    print(a);",
+                "\tlet a = 42;\n\tprint(a);",
+            ] {
+                let template = format!("# Work\n{token}\n# Next");
+                let yesterday = format!("# Work\n\n  \n{body}\n\n# Next");
+                assert_eq!(
+                    process_tokens(&template, &yesterday, date(2024, 11, 24)),
+                    format!("# Work\n{body}\n# Next")
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn copy_section_keeps_indentation_after_a_skipped_subsection() {
+        let template = "# Work\n!copy_last_day\n## Done";
+        let yesterday = "# Work\n## Done\na\n## Code\n    b";
+        assert_eq!(
+            process_tokens(template, yesterday, date(2024, 11, 24)),
+            "# Work\n## Code\n    b\n## Done"
+        );
+    }
+
     #[test]
     fn doesnt_match_title_subset() {
         let template = "# Café\n!copy_tasks";
