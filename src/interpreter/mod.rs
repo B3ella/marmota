@@ -263,6 +263,20 @@ mod tests {
         );
     }
 
+    #[test]
+    fn subsections_of_a_similar_heading_are_still_copied() {
+        for token in ["!copy_last_day", "!copy_tasks"] {
+            let template = format!("# Caféteria\n## Breakfast\n\n# Café\n{token}\n## Expenses");
+            let yesterday = "# Café\n## Breakfast\nBuy milk\n## Expenses\nR$ 15";
+            let expected =
+                "# Caféteria\n## Breakfast\n\n# Café\n## Breakfast\nBuy milk\n## Expenses";
+            assert_eq!(
+                process_tokens(&template, yesterday, date(2024, 11, 24)),
+                expected
+            );
+        }
+    }
+
     fn copy_work_section(yesterday: &str) -> String {
         process_tokens("# work\n!copy_last_day", yesterday, date(2024, 1, 1))
     }
