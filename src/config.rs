@@ -3,6 +3,7 @@ use std::env;
 use std::fs;
 use std::fs::File;
 use std::io::prelude::*;
+use std::path::Path;
 
 #[derive(Deserialize, Serialize)]
 #[serde(default)]
@@ -64,6 +65,15 @@ fn expand_tilde(string: &str) -> String {
 }
 
 fn create_default_config_file(config_path: &str) {
+    if let Some(directory) = Path::new(config_path).parent() {
+        if let Err(error) = fs::create_dir_all(directory) {
+            println!(
+                "failed to create config directory {}: {error}. Using default config instead",
+                directory.display()
+            );
+            return;
+        }
+    }
     let Ok(mut file) = File::create(config_path) else {
         println!("failed to create config file. Proceding either way");
         return;
@@ -168,6 +178,33 @@ mod tests {
 
         assert!(fs::exists(&path).unwrap());
     }
+    #[test]
+    fn creates_missing_parent_directories_of_the_config() {
+        let dir = temp_path("missing-parents");
+        let path = format!("{dir}/nested/config");
+
+        let _ = get_config(&path);
+
+        let written = fs::read_to_string(&path).unwrap();
+        let written: Config = toml::from_str(&written).unwrap();
+        assert_eq!(written.template, Config::default().template);
+        assert_eq!(written.symlink, None);
+        assert_eq!(written.archive, Config::default().archive);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn uses_defaults_when_the_config_directory_cannot_be_created() {
+        let file = temp_path("file-as-parent");
+        fs::write(&file, "keep this file").unwrap();
+
+        let config = get_config(&format!("{file}/config"));
+
+        assert_eq!(config.archive, Config::default().archive);
+        assert_eq!(fs::read_to_string(&file).unwrap(), "keep this file");
+        fs::remove_file(file).unwrap();
+    }
+
     #[test]
     fn can_expand_tildes() {
         let path = temp_path("complete");
