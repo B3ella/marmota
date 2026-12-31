@@ -9,7 +9,7 @@
       mkMarmotaPackage = pkgs:
         pkgs.rustPlatform.buildRustPackage {
           pname = "marmota";
-          version = "3.1.0";
+          version = "3.1.1";
 
           cargoLock.lockFile = ./Cargo.lock;
           src = self;
