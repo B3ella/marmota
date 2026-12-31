@@ -207,7 +207,7 @@ template is the path to the template file
 
 archive is where the generate notes will be stored
 
-there is also an optional `symlink`. `symlink` is the shortcut for the current daily note
+there is also an optional `symlink`. `symlink` is the shortcut for the current daily note. If anything other than a symlink to a daily note is already at that path, Marmota leaves it there and creates no symlink
 
 You can override the config path with:
 

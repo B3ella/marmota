@@ -1,6 +1,6 @@
 use crate::config;
 use crate::interpreter;
-use chrono::{DateTime, Datelike, Local};
+use chrono::{DateTime, Datelike, Local, NaiveDate};
 use regex::Regex;
 use std::cmp;
 use std::fs;
@@ -20,8 +20,22 @@ pub fn symlink_daily_note(date: DateTime<Local>, config: &config::Config) {
     };
     create_parent_dir(symlink_path);
     let daily_note = date_to_file_name(date, config);
-    let _ = remove_file(symlink_path);
-    let _ = unix_fs::symlink(daily_note, symlink_path);
+    if is_daily_note_symlink(symlink_path) {
+        let _ = remove_file(symlink_path);
+    }
+    // Fails when something is still there, so nothing else gets replaced.
+    if let Err(error) = unix_fs::symlink(daily_note, symlink_path) {
+        println!("could not create symlink at {symlink_path}: {error}. Only symlinks to daily notes are replaced");
+    }
+}
+
+fn is_daily_note_symlink(path: &str) -> bool {
+    fs::read_link(path).is_ok_and(|target| {
+        target
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| NaiveDate::parse_from_str(name, "%Y-%m-%d.md").is_ok())
+    })
 }
 
 fn create_parent_dir(path: &str) {
@@ -253,6 +267,52 @@ mod tests {
             fs::read_link(cfg.symlink.unwrap()).unwrap(),
             std::path::PathBuf::from(note)
         );
+
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn symlink_replaces_the_one_of_an_older_note() {
+        let dir = temp_dir();
+        let cfg = config_for(&dir);
+
+        symlink_daily_note(date(2024, 2, 1), &cfg);
+        symlink_daily_note(date(2024, 2, 2), &cfg);
+
+        assert_eq!(
+            fs::read_link(cfg.symlink.as_ref().unwrap()).unwrap(),
+            PathBuf::from(date_to_file_name(date(2024, 2, 2), &cfg))
+        );
+
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn symlink_does_not_replace_a_file() {
+        let dir = temp_dir();
+        let cfg = config_for(&dir);
+        let path = cfg.symlink.as_ref().unwrap();
+        fs::write(path, "keep this file").unwrap();
+
+        symlink_daily_note(date(2024, 2, 2), &cfg);
+
+        assert!(fs::read_link(path).is_err());
+        assert_eq!(fs::read_to_string(path).unwrap(), "keep this file");
+
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn symlink_does_not_replace_a_symlink_to_something_else() {
+        let dir = temp_dir();
+        let cfg = config_for(&dir);
+        let path = cfg.symlink.as_ref().unwrap();
+        let other = dir.join("other.md");
+        unix_fs::symlink(&other, path).unwrap();
+
+        symlink_daily_note(date(2024, 2, 2), &cfg);
+
+        assert_eq!(fs::read_link(path).unwrap(), other);
 
         fs::remove_dir_all(dir).unwrap();
     }
