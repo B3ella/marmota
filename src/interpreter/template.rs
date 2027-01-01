@@ -66,7 +66,14 @@ fn copy_callback(lex: &Lexer<Token>) -> CopySection {
 }
 
 fn header_callback(lex: &mut Lexer<Token>) -> String {
-    lex.extras = lex.slice().trim().to_string();
+    // A heading changes the active section only at the start of a line.
+    if lex
+        .source()
+        .get(..lex.span().start)
+        .is_some_and(|prefix| prefix.is_empty() || prefix.ends_with('\n'))
+    {
+        lex.extras = lex.slice().trim().to_string();
+    }
     lex.slice().to_string()
 }
 
