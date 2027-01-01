@@ -204,6 +204,42 @@ mod tests {
         assert_eq!(output, "# Tasks\n- [ ] pending");
     }
     #[test]
+    fn inline_heading_does_not_change_copy_last_day_section() {
+        let template = "# Work\nRemember to check # Personal\n!copy_last_day";
+        let yesterday = "# Work\nFinish report\n\n# Personal\nBuy groceries";
+
+        assert_eq!(
+            process_tokens(template, yesterday, date(2024, 1, 8)),
+            "# Work\nRemember to check # Personal\nFinish report"
+        );
+    }
+
+    #[test]
+    fn inline_heading_does_not_change_copy_tasks_section() {
+        let template =
+            "# Work\r\nCheck café # Personal\r\n!copy_tasks\r\n# Personal\r\n!copy_tasks";
+        let yesterday = "# Work\n- [x] completed\n- [ ] report\n# Personal\n- [ ] groceries";
+
+        assert_eq!(
+            process_tokens(template, yesterday, date(2024, 1, 8)),
+            "# Work\r\nCheck café # Personal\r\n- [ ] report\r\n# Personal\r\n- [ ] groceries"
+        );
+    }
+
+    #[test]
+    fn inline_heading_does_not_create_a_section_before_first_heading() {
+        for token in ["!copy_last_day", "!copy_tasks"] {
+            let template = format!("Check # Work\n{token}\n# Work\n{token}");
+            let yesterday = "# Work\n- [ ] report";
+
+            assert_eq!(
+                process_tokens(&template, yesterday, date(2024, 1, 8)),
+                "Check # Work\n\n# Work\n- [ ] report"
+            );
+        }
+    }
+
+    #[test]
     fn on_weekday_token_renders_only_on_its_day() {
         let tokens = [
             ("sunday", 7),
