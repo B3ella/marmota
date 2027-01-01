@@ -1,5 +1,6 @@
 use chrono::{DateTime, Local};
 use clap::Parser;
+use std::process::ExitCode;
 mod config;
 mod daily_note;
 mod interpreter;
@@ -11,14 +12,21 @@ struct Args {
     config_path: String,
 }
 
-fn main() {
+fn main() -> ExitCode {
     let args = Args::parse();
 
-    let config = config::get_config(&args.config_path);
+    let config = match config::get_config(&args.config_path) {
+        Ok(config) => config,
+        Err(error) => {
+            eprintln!("marmota: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
 
     let current_local: DateTime<Local> = Local::now();
     daily_note::create_daily_note(current_local, &config);
     daily_note::symlink_daily_note(current_local, &config);
+    ExitCode::SUCCESS
 }
 
 #[cfg(test)]
