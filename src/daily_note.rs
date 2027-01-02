@@ -18,8 +18,16 @@ pub fn symlink_daily_note(date: DateTime<Local>, config: &config::Config) {
         println!("No symlink path provided. Continuing without symlinking");
         return;
     };
+    // Relative symlink targets are resolved from the link's parent, not our working directory.
+    // Resolve the note before removing an old link, without requiring the note to exist.
+    let daily_note = match std::path::absolute(date_to_file_name(date, config)) {
+        Ok(path) => path,
+        Err(error) => {
+            println!("could not resolve daily-note path: {error}");
+            return;
+        }
+    };
     create_parent_dir(symlink_path);
-    let daily_note = date_to_file_name(date, config);
     if is_daily_note_symlink(symlink_path) {
         let _ = remove_file(symlink_path);
     }
